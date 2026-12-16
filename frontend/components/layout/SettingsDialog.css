@@ -203,12 +203,16 @@
   overflow: auto;
 }
 
+/* the title, the text, the fields and the buttons one under the other, with room between them */
 .ce-vault-gate-box {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
   width: min(560px, 100%);
 }
 
 .ce-vault-gate-title {
-  margin: 0 0 16px;
+  margin: 0;
   font-size: 20px;
 }
 

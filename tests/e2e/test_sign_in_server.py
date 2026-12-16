@@ -130,3 +130,19 @@ def test_a_slow_server_leaves_the_wait_on_screen_not_a_blank_window(window):
     assert page.locator(".ce-access").count() == 0
     page.wait_for_selector('.ce-access button:has-text("Entrar")', timeout=10000)
     assert page.locator(".ce-loading").count() == 0
+
+
+def room_between(page) -> list[float]:
+    """The room between each thing on a sign-in screen and the next: the title, the text, the fields, the button."""
+    return page.eval_on_selector(".ce-access .ce-vault-gate-box", """box => [...box.children].slice(1).map(
+        (el) => el.getBoundingClientRect().top - el.previousElementSibling.getBoundingClientRect().bottom)""")
+
+
+@pytest.mark.parametrize("method", ["vault", "password"])
+def test_the_text_the_fields_and_the_button_dont_touch(window, method):
+    page, company, address = window
+    company.method = method
+    company.up()
+    page.goto(address)
+    page.wait_for_selector('.ce-access button:has-text("Entrar")')
+    assert min(room_between(page)) >= 12  # the button sat right under the text
