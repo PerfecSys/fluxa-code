@@ -146,3 +146,24 @@ def test_the_text_the_fields_and_the_button_dont_touch(window, method):
     page.goto(address)
     page.wait_for_selector('.ce-access button:has-text("Entrar")')
     assert min(room_between(page)) >= 12  # the button sat right under the text
+
+
+def test_the_sign_in_is_in_the_language_chosen_in_the_editor_not_the_systems(browser, server):
+    """On a Windows in English the sign-in came in English, though the editor is set to Portuguese
+    (the server's config here: pt-BR)."""
+    company = Company()
+    company.up()
+    managed = server.tmp / "managed.json"
+    managed.write_text(json.dumps({"assistants": company.url}), encoding="utf-8")
+    context = browser.new_context(locale="en-US", base_url=server.url)  # the system's language: English
+    try:
+        page = context.new_page()
+        page.goto(f"{server.url}/?token={server.token}")
+        page.wait_for_selector(".ce-access button")
+        shown = page.locator(".ce-access").inner_text()
+        assert "Entre com a sua conta do cofre da empresa" in shown and "Sign in" not in shown
+        assert page.evaluate("document.documentElement.lang") == "pt-BR"
+    finally:
+        context.close()
+        company.down()
+        managed.unlink(missing_ok=True)

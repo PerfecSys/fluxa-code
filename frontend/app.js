@@ -1700,6 +1700,7 @@ render(() => I18n.provide(useLocale(i18n), () => h("div", { className: "ce-loadi
 // signs in through the vault there is nothing to show but that — and nothing it would be answered.
 const access = await fetch("/api/access").then((r) => r.json()).catch(() => ({ served: false }));
 if ((access.served || access.remote) && !access.signedIn) { // or: its assistants run on a server to sign in to
+  applyLanguage(access.language ?? "auto"); // the one chosen in the settings, which the page hasn't read yet
   render(() => I18n.provide(useLocale(i18n), () => h(AccessSignIn, { access })), document.getElementById("app"));
 } else {
   if (access.served || access.remote) signedOutMeans(() => location.reload()); // the session ended: back to signing in

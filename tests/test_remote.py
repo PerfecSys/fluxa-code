@@ -282,7 +282,7 @@ def test_with_no_server_named_the_editor_is_its_own(editor, monkeypatch):
 def test_the_machines_file_names_the_server_and_the_editor_signs_in_there(editor, company):
     client, _, _ = editor
     out = {"served": False, "remote": company.url, "method": "password", "vault": "", "signedIn": False, "user": None,
-           "hands": False, "pending": None}
+           "hands": False, "pending": None, "language": "auto"}
     assert client.get("/api/access").json() == out
     waiting = client.get("/api/plugins/claude-code/available")
     assert waiting.status_code == 401 and waiting.json()["detail"]  # the page shows the sign-in
