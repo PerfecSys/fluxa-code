@@ -14,7 +14,7 @@
 #
 # `build_windows.sh instalador` builds the release: FluxaCode as a folder (onedir — it opens
 # faster than the single exe, which unpacks itself to %TEMP% on every launch) and its installer,
-# dist\FluxaCode-Setup-<version>.exe (scripts/windows_installer.nsi; makensis 3.09: see Installers in the README).
+# dist\FluxaCode-Setup-<version>.exe (scripts/windows_installer.nsi; makensis 3.09: see Installers in docs/development.md).
 # Like the release workflow's: from the commit (git archive, uncommitted changes left out), the
 # packages of uv.lock, the same Python and the same makensis.
 #
@@ -31,7 +31,7 @@ case "${1:-}" in
   *) echo "uso: $0 [teste|instalador]"; exit 1 ;;
 esac
 if [ "$MODE" = onedir ]; then
-  command -v makensis >/dev/null || { echo "makensis não encontrado — é preciso o 3.09 (o apt do Ubuntu 24.04; veja Instaladores no README)"; exit 1; }
+  command -v makensis >/dev/null || { echo "makensis não encontrado — é preciso o 3.09 (o apt do Ubuntu 24.04; veja Instaladores em docs/development.pt-BR.md)"; exit 1; }
 fi
 PYTHON=3.14.10  # the release workflow's (setup-python), to the patch: the same .pyd and DLLs
 command -v py.exe >/dev/null || { echo "py.exe não encontrado — instale o Python no Windows."; exit 1; }

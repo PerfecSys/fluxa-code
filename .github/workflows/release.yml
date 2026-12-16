@@ -4,7 +4,7 @@
 #   each checked (scripts/check_package.py: the packaged server answers only with the run's
 #   secret, and the window's page loads with every file it imports), then a DRAFT
 #   release with them, their SHA-256 and — in a public repository — an attestation of where
-#   they were built (gh attestation verify). Published by hand: README → Publishing a version.
+#   they were built (gh attestation verify). Published by hand: docs/development.md → Publishing a version.
 #   A run's own files (artifacts) are kept 7 days; a published release keeps its files for good.
 # - Run workflow → the same build, kept only as the run's artifacts: a test, no release.
 name: Release
