@@ -1,0 +1,190 @@
+# A version's installers, built here from its tag's code — not on anyone's computer:
+#
+# - a tag vX.Y.Z (equal to pyproject's version) → the Windows installer and the Linux package,
+#   each checked (scripts/check_package.py: the packaged server answers only with the run's
+#   secret, and the window's page loads with every file it imports), then a DRAFT
+#   release with them, their SHA-256 and — in a public repository — an attestation of where
+#   they were built (gh attestation verify). Published by hand: README → Publishing a version.
+#   A run's own files (artifacts) are kept 7 days; a published release keeps its files for good.
+# - Run workflow → the same build, kept only as the run's artifacts: a test, no release.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  version:
+    name: version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: version
+        name: pyproject's, and the tag's
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::the tag $GITHUB_REF_NAME doesn't match pyproject's version ($version)"
+            exit 1
+          fi
+
+  windows:
+    name: Windows installer
+    needs: [version]
+    runs-on: windows-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14.10"  # scripts/build_windows.sh's PYTHON, to the patch
+      - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e  # v10.3.2 (it keeps no v10 tag)
+        with:
+          enable-cache: false  # it only reads uv.lock
+      - name: Install — uv.lock's packages, as scripts/build_windows.sh installs them
+        shell: bash
+        run: |
+          uv export --locked --no-dev --group windows-build --no-emit-project --no-header --quiet -o requirements-windows.txt
+          python -m pip install --quiet -r requirements-windows.txt
+      - name: "The sources (no extension: each person installs theirs)"
+        shell: bash
+        run: |
+          mkdir -p build-win/scripts
+          cp -r backend frontend desktop.py build-win/
+          cp scripts/pyinstaller_windows.py build-win/scripts/
+          find build-win -name __pycache__ -prune -exec rm -rf {} +
+      - name: FluxaCode (PyInstaller)
+        working-directory: build-win
+        run: python scripts/pyinstaller_windows.py --onedir --name FluxaCode --title "Fluxa Code" --command cfx --version $env:VERSION
+      # scripts/check_package.py: the server answers only with the secret, and the window's page
+      # loads whole (a file git lacks would be a blank window)
+      - name: Check — the packaged editor
+        shell: pwsh
+        run: |
+          $env:CE_TOKEN = "ci-" + [guid]::NewGuid()
+          $env:CONFIG_PATH = "$env:RUNNER_TEMP\config.json"
+          '{"checkUpdates": false}' | Set-Content $env:CONFIG_PATH
+          Start-Process build-win\dist-novo\FluxaCode\FluxaCode.exe -ArgumentList "--server-only", "8765"
+          try {
+            python scripts/check_package.py http://127.0.0.1:8765 $env:CE_TOKEN
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          } finally {
+            # by its command line: a one-file exe runs the server in a second process
+            Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*--server-only*8765*' } |
+              ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+          }
+      - name: The installer (NSIS)
+        shell: pwsh
+        run: |
+          # the local build's version (Ubuntu's apt), whatever the runner has: windows_installer.nsi checks it
+          choco install nsis --version=3.09 --allow-downgrade -y --no-progress
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $makensis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          # makensis reads its paths from the script's folder: they go absolute
+          $root = (Get-Location).Path
+          New-Item -ItemType Directory -Force dist | Out-Null
+          & $makensis -V2 "-DVERSION=$env:VERSION" "-DSRC=$root\build-win\dist-novo\FluxaCode" `
+            "-DOUTFILE=$root\dist\FluxaCode-Setup-$env:VERSION.exe" "-DICON=$root\frontend\assets\icon.ico" `
+            scripts\windows_installer.nsi
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-windows
+          path: dist/FluxaCode-Setup-*.exe
+          compression-level: 0
+          retention-days: 7  # a test's files, ~140 MB a run: the release keeps a version's for good
+
+  linux:
+    name: Linux package
+    needs: [version]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        run: ./scripts/build_linux.sh
+      - name: Check — install.sh installs it, and the installed editor (scripts/check_package.py)
+        run: |
+          export HOME="$RUNNER_TEMP/home" && mkdir -p "$HOME"
+          sh dist/install.sh dist/fluxa-code-linux.tar.gz
+          app="$HOME/.local/share/fluxa-code/current"
+          export CE_TOKEN="ci-$RANDOM$RANDOM" CONFIG_PATH="$RUNNER_TEMP/config.json"
+          echo '{"checkUpdates": false}' > "$CONFIG_PATH"
+          "$app/.venv/bin/python" "$app/desktop.py" --server-only 8765 > "$RUNNER_TEMP/server.log" 2>&1 &
+          server=$!
+          trap 'kill $server' EXIT
+          python3 scripts/check_package.py http://127.0.0.1:8765 "$CE_TOKEN" \
+            || { cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-linux
+          path: |
+            dist/fluxa-code-linux.tar.gz
+            dist/install.sh
+          compression-level: 0
+          retention-days: 7
+
+  release:
+    name: draft release
+    if: github.ref_type == 'tag'
+    needs: [version, windows, linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write      # the release
+      id-token: write      # the attestation's signature
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: package-*
+          path: out
+          merge-multiple: true
+      - name: SHA-256
+        working-directory: out
+        run: sha256sum FluxaCode-Setup-*.exe fluxa-code-linux.tar.gz install.sh | tee SHA256SUMS.txt
+      # GitHub signs where they were built; free in public repositories only
+      - name: Attestation
+        if: ${{ !github.event.repository.private }}
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            out/FluxaCode-Setup-*.exe
+            out/fluxa-code-linux.tar.gz
+            out/install.sh
+      - name: Notes
+        run: |
+          python3 - <<'EOF'
+          import os
+          from pathlib import Path
+          notes = Path(".github/release-notes.md").read_text(encoding="utf-8")
+          sums = Path("out/SHA256SUMS.txt").read_text(encoding="utf-8").strip()
+          notes = notes.replace("{version}", os.environ["VERSION"]).replace("{sha256}", sums)
+          Path("out/notes.md").write_text(notes, encoding="utf-8")
+          EOF
+      - name: Draft release
+        run: |
+          files=(out/FluxaCode-Setup-*.exe out/fluxa-code-linux.tar.gz out/install.sh out/SHA256SUMS.txt)
+          if draft="$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft 2>/dev/null)"; then
+            # a published release's files never change under the people who downloaded them
+            [ "$draft" = true ] || { echo "::error::$GITHUB_REF_NAME is already published"; exit 1; }
+            gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
+            gh release edit "$GITHUB_REF_NAME" --notes-file out/notes.md
+          else
+            gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Fluxa Code $VERSION" \
+              --notes-file out/notes.md "${files[@]}"
+          fi

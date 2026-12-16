@@ -1,0 +1,134 @@
+.ce-terminal-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: #0b0f14;
+  border-top: 1px solid var(--m-border);
+  /* the header's height before it had tabs: 4px padding + the 20px shell dropdown + 4px,
+     plus its 1px bottom border — the body starts at the same line as before */
+  --ce-terminal-head-h: 29px;
+}
+
+.ce-terminal-header {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-2);
+  flex: none;
+  box-sizing: border-box;
+  height: var(--ce-terminal-head-h);
+  padding: 0 var(--m-space-3);
+  font-size: var(--m-font-size-xs);
+  color: var(--m-text-muted);
+  background: var(--m-surface);
+  border-bottom: 1px solid var(--m-border);
+}
+
+/* the session tabs fill the row's height so the active mark sits on the bottom line */
+.ce-terminal-tabs {
+  display: flex;
+  align-items: stretch;
+  align-self: stretch;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.ce-terminal-tabs::-webkit-scrollbar { display: none; }
+
+.ce-terminal-tab {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 var(--m-space-1) 0 var(--m-space-2);
+  cursor: pointer;
+  white-space: nowrap;
+  color: var(--m-text-muted);
+  user-select: none;
+}
+
+.ce-terminal-tab:hover { background: var(--m-surface-muted); }
+
+.ce-terminal-tab-active {
+  color: var(--m-text);
+  background: var(--m-surface-muted);
+  box-shadow: inset 0 -2px 0 var(--m-primary);
+}
+
+.ce-terminal-tab-close {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: var(--m-font-size-md);
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 var(--m-space-1);
+  border-radius: var(--m-radius);
+  visibility: hidden; /* shows on hover, and always on the active tab */
+}
+
+.ce-terminal-tab:hover .ce-terminal-tab-close,
+.ce-terminal-tab-active .ce-terminal-tab-close { visibility: visible; }
+
+.ce-terminal-tab-close:hover {
+  background: var(--m-surface);
+  color: var(--m-danger);
+}
+
+/* "+" (FluxaWay's IconButton is 44px; here it must fit the 28px row) */
+.ce-terminal-header .ce-terminal-new.m-icon-button {
+  width: 24px;
+  min-width: 24px;
+  height: 24px;
+  min-height: 24px;
+  align-self: center;
+  margin-left: 2px;
+  font-size: var(--m-font-size-sm);
+  color: var(--m-text-muted);
+}
+
+.ce-terminal-header .ce-terminal-new.m-icon-button:hover { color: var(--m-text); }
+
+.ce-terminal-shell {
+  border: 1px solid var(--m-border);
+  border-radius: var(--m-radius);
+  background: var(--m-surface-muted);
+  color: var(--m-text);
+  font-size: var(--m-font-size-xs);
+  padding: 1px var(--m-space-1);
+  outline: none;
+}
+
+.ce-terminal-shell:focus { border-color: var(--m-primary); }
+
+.ce-terminal-close {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: var(--m-font-size-md);
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 var(--m-space-1);
+  border-radius: var(--m-radius);
+}
+
+.ce-terminal-close:hover {
+  background: var(--m-surface-muted);
+  color: var(--m-danger);
+}
+
+.ce-terminal-body {
+  flex: 1;
+  min-height: 0;
+  padding: var(--m-space-1) var(--m-space-2);
+  overflow: hidden;
+}
+
+/* the sessions that aren't the active tab stay mounted, just not displayed */
+.ce-terminal-body-hidden { display: none; }
+
+/* xterm fills its container */
+.ce-terminal-body .xterm {
+  height: 100%;
+}

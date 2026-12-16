@@ -1,0 +1,62 @@
+/* The prompts and skills (Prompts.js), out of the way until asked for: rows, not input boxes
+   (every assistant's). */
+
+/* the heads of an empty conversation's lists (the latest conversations, Sessions.js) */
+.ce-prompts-head {
+  display: flex; align-items: center; justify-content: space-between; margin-top: var(--m-space-2);
+  color: var(--m-text); font-size: var(--m-font-size-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em;
+}
+.ce-prompts-new {
+  border: 0; background: none; color: var(--m-primary); font: inherit; font-size: var(--m-font-size-xs);
+  font-weight: 600; text-transform: none; letter-spacing: 0; cursor: pointer; padding: 2px var(--m-space-1);
+}
+.ce-prompts-new:hover { text-decoration: underline; }
+
+/* the line of an empty conversation that opens them */
+.ce-prompts-open {
+  display: flex; align-items: center; gap: var(--m-space-2); width: 100%; margin-top: var(--m-space-2);
+  padding: var(--m-space-2) var(--m-space-1); border: 0; border-block: 1px solid var(--m-border);
+  background: none; color: var(--m-text); font: inherit; text-align: start; cursor: pointer;
+}
+.ce-prompts-open:hover, .ce-prompts-open:focus-visible { background: var(--m-surface-muted); }
+.ce-prompts-open .bi-slash-lg { color: var(--m-primary); }
+.ce-prompts-open-label { flex: 1; }
+.ce-prompts-count { color: var(--m-text-muted); font-size: var(--m-font-size-xs); }
+.ce-prompts-open .bi-chevron-right { color: var(--m-text-muted); font-size: 0.8em; }
+
+/* the window (PromptPicker): the search, the sources, the list that scrolls, what makes more */
+.ce-prompt-picker.m-dialog { width: min(560px, calc(100vw - 32px)); height: min(640px, calc(100dvh - 40px)); }
+.ce-prompt-picker .m-dialog-body { display: flex; flex-direction: column; gap: var(--m-space-2); min-height: 0; }
+.ce-prompt-search {
+  width: 100%; padding: 6px var(--m-space-2); border: 1px solid var(--m-border); border-radius: var(--m-radius-sm);
+  background: var(--m-surface); color: var(--m-text); font: inherit;
+}
+.ce-prompt-search:focus { outline: 2px solid var(--m-primary); outline-offset: -1px; }
+.ce-prompts-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.ce-prompts-tab {
+  padding: 2px 10px; border: 1px solid var(--m-border); border-radius: 999px; background: var(--m-surface);
+  color: var(--m-text-muted); font: inherit; font-size: var(--m-font-size-xs); font-weight: 600; cursor: pointer;
+}
+.ce-prompts-tab:hover { color: var(--m-text); }
+.ce-prompts-tab.is-active { border-color: var(--m-primary); background: var(--m-primary); color: #fff; }
+.ce-prompt-picker .ce-prompts { flex: 1; min-height: 0; overflow-y: auto; }
+.ce-prompts-tip { margin: 0; color: var(--m-text-muted); font-size: var(--m-font-size-xs); }
+.ce-prompt-picker-actions { display: flex; flex-wrap: wrap; gap: var(--m-space-1); }
+
+/* the rows */
+.ce-prompts { display: flex; flex-direction: column; border-top: 1px solid var(--m-border); }
+.ce-prompt { display: flex; align-items: center; border-bottom: 1px solid var(--m-border); }
+.ce-prompt-use {
+  flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--m-space-2);
+  padding: var(--m-space-2) var(--m-space-1); border: 0; background: none; color: var(--m-text);
+  font: inherit; text-align: start; cursor: pointer;
+}
+.ce-prompt-use:hover { background: var(--m-surface-muted); }
+.ce-prompt-use code { color: var(--m-primary); font-weight: 600; }
+.ce-prompt-hint { color: var(--m-text-muted); font-family: ui-monospace, monospace; font-size: var(--m-font-size-xs); }
+.ce-prompt-desc { flex-basis: 100%; color: var(--m-text-muted); font-size: var(--m-font-size-sm); }
+.ce-prompts-none {
+  display: flex; flex-direction: column; align-items: flex-start; gap: var(--m-space-2); padding: var(--m-space-2) 0;
+  color: var(--m-text-muted); font-size: var(--m-font-size-sm);
+}
+.ce-prompts-none p { margin: 0; }

@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+backend/.config.json
+backend/ui-storage.json
+# the builds' output, at the root only: frontend/dist is FluxaWay, vendored, and stays in git
+/dist/

@@ -1,0 +1,310 @@
+/*!
+ * FluxaWay — styles for the FullCodeEditor add-on.
+ * This app's frontend uses the FluxaWay framework (NOT React):
+ * https://github.com/skysegbr/FluxaWay — full AI reference:
+ * https://raw.githubusercontent.com/skysegbr/FluxaWay/main/docs/AI_SPEC.md
+ */
+/* ── FullCodeEditor ──────────────────────────────────────────────────────────── */
+
+/* Colors are variables so `theme` can swap them. Dark (the default, and the
+ * look the editor always had) pairs with the CodeMirror "material-darker"
+ * theme; light (.nce-light) with CodeMirror's built-in default theme. They
+ * are fixed values, not --m-* tokens, so a forced theme stays coherent on a
+ * page of the other one. */
+.nce-wrap {
+  --nce-bg: #0f172a;
+  --nce-text: #e2e8f0;
+  --nce-panel: #1e293b;
+  --nce-line: #334155;
+  --nce-control: #334155;
+  --nce-control-hover: #3f4f63;
+  --nce-control-border: #475569;
+  --nce-hover: #334155;
+  --nce-muted: #94a3b8;
+  --nce-faint: #64748b;
+  --nce-focus: #38bdf8;
+  --nce-active: #1d4ed8;
+  --nce-on-active: #fff;
+  --nce-active-border: #2563eb;
+  --nce-gutter: #0d1526;
+  --nce-gutter-line: #1e293b;
+  --nce-line-number: #475569;
+  --nce-error: #f87171;
+  --nce-ok-bg: #052e16;
+  --nce-ok: #4ade80;
+  --nce-error-bg: #450a0a;
+  --nce-error-text: #f87171;
+  --nce-pending-bg: #172554;
+  --nce-pending: #93c5fd;
+}
+
+.nce-wrap.nce-light {
+  --nce-bg: #ffffff;
+  --nce-text: #1e293b;
+  --nce-panel: #f1f5f9;
+  --nce-line: #cbd5e1;
+  --nce-control: #ffffff;
+  --nce-control-hover: #f8fafc;
+  --nce-control-border: #cbd5e1;
+  --nce-hover: #e2e8f0;
+  --nce-muted: #334155;
+  --nce-faint: #475569;
+  --nce-focus: #0284c7;
+  --nce-gutter: #f8fafc;
+  --nce-gutter-line: #e2e8f0;
+  --nce-line-number: #64748b;
+  --nce-error: #b91c1c;
+  --nce-ok-bg: #dcfce7;
+  --nce-ok: #166534;
+  --nce-error-bg: #fee2e2;
+  --nce-error-text: #991b1b;
+  --nce-pending-bg: #dbeafe;
+  --nce-pending: #1e40af;
+}
+
+.nce-wrap {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--m-border, #334155);
+  border-radius: var(--m-radius, 8px);
+  overflow: hidden;
+  background: var(--nce-bg);
+  font-family: var(--m-font, system-ui, sans-serif);
+}
+
+/* ── Toolbar ─────────────────────────────────────────────────────────────────── */
+
+.nce-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 8px;
+  background: var(--nce-panel);
+  border-bottom: 1px solid var(--nce-line);
+  flex-wrap: wrap;
+}
+
+.nce-lang-select {
+  appearance: none;
+  background: var(--nce-control);
+  color: var(--nce-text);
+  border: 1px solid var(--nce-control-border);
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 12px;
+  cursor: pointer;
+  outline: none;
+  height: 28px;
+  margin-right: 2px;
+}
+.nce-lang-select:hover  { background: var(--nce-control-hover); }
+.nce-lang-select:focus  { border-color: var(--nce-focus); }
+
+.nce-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: transparent;
+  color: var(--nce-muted);
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: background 0.15s, color 0.15s;
+}
+.nce-btn:hover            { background: var(--nce-hover); color: var(--nce-text); }
+.nce-btn:disabled         { opacity: 0.35; cursor: not-allowed; }
+.nce-btn.nce-btn-active   { background: var(--nce-active); color: var(--nce-on-active); }
+
+.nce-sep {
+  width: 1px;
+  height: 20px;
+  background: var(--nce-line);
+  margin: 0 4px;
+  flex-shrink: 0;
+}
+
+/* ── Body (editor + sidebar) ─────────────────────────────────────────────────── */
+
+.nce-body {
+  display: flex;
+  align-items: stretch;
+}
+
+.nce-editor-area {
+  flex: 1;
+  min-width: 0;
+}
+
+/* height: "100%" — the editor takes its parent's height; the toolbar keeps
+ * its own and CodeMirror fills the rest. CodeMirror is pinned to the host
+ * box, so its 100% never depends on a flex item's percentage height. */
+.nce-fill { height: 100%; }
+.nce-fill .nce-body { flex: 1; min-height: 0; }
+.nce-fill .nce-editor-area { position: relative; min-height: 0; }
+.nce-fill .nce-editor-host { position: absolute; inset: 0; }
+.nce-fill .nce-editor-host > .CodeMirror { height: 100%; }
+.nce-editor-area .CodeMirror {
+  font-family: "JetBrains Mono", "Fira Code", "Consolas", monospace;
+  background: var(--nce-bg);
+  color: var(--nce-text);
+}
+.nce-editor-area .CodeMirror-scroll { background: var(--nce-bg); }
+.nce-editor-area .CodeMirror-gutters{ background: var(--nce-gutter); border-right: 1px solid var(--nce-gutter-line); }
+.nce-editor-area .CodeMirror-linenumber { color: var(--nce-line-number); }
+
+.nce-no-cm {
+  padding: 12px;
+  color: var(--nce-error);
+  font-size: 13px;
+}
+
+/* ── Snippet browser ─────────────────────────────────────────────────────────── */
+
+.nce-snippets {
+  width: 220px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--nce-panel);
+  border-left: 1px solid var(--nce-line);
+  overflow: hidden;
+  max-height: 100%;
+}
+
+.nce-snippets-search {
+  position: relative;
+  padding: 8px 8px 4px;
+  flex-shrink: 0;
+}
+.nce-snippets-search-icon {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--nce-faint);
+  font-size: 12px;
+  pointer-events: none;
+}
+.nce-snippets-input {
+  width: 100%;
+  background: var(--nce-bg);
+  color: var(--nce-text);
+  border: 1px solid var(--nce-line);
+  border-radius: 6px;
+  padding: 5px 8px 5px 26px;
+  font-size: 12px;
+  outline: none;
+  box-sizing: border-box;
+}
+.nce-snippets-input:focus { border-color: var(--nce-focus); }
+
+.nce-snippets-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--nce-line);
+  flex-shrink: 0;
+}
+.nce-snippets-tab {
+  padding: 2px 7px;
+  font-size: 11px;
+  background: transparent;
+  color: var(--nce-faint);
+  border: 1px solid transparent;
+  border-radius: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.12s, color 0.12s;
+}
+.nce-snippets-tab:hover             { background: var(--nce-hover); color: var(--nce-text); }
+.nce-snippets-tab.nce-snippets-tab-active { background: var(--nce-active); color: var(--nce-on-active); border-color: var(--nce-active-border); }
+
+.nce-snippets-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 6px 8px;
+}
+.nce-snippets-list::-webkit-scrollbar       { width: 5px; }
+.nce-snippets-list::-webkit-scrollbar-track { background: transparent; }
+.nce-snippets-list::-webkit-scrollbar-thumb { background: var(--nce-line); border-radius: 3px; }
+
+.nce-snippet-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  padding: 5px 8px;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.12s;
+  margin-bottom: 1px;
+}
+.nce-snippet-btn:hover { background: var(--nce-hover); }
+
+.nce-snippet-cat {
+  font-size: 9px;
+  color: var(--nce-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  line-height: 1.2;
+}
+.nce-snippet-key {
+  font-size: 12px;
+  color: var(--nce-muted);
+  font-family: "JetBrains Mono", "Consolas", monospace;
+  line-height: 1.4;
+  word-break: break-all;
+}
+.nce-snippet-btn:hover .nce-snippet-key { color: var(--nce-text); }
+
+.nce-snippets-empty {
+  font-size: 12px;
+  color: var(--nce-faint);
+  padding: 8px;
+  margin: 0;
+}
+
+/* ── Diagnostics bar ─────────────────────────────────────────────────────────── */
+
+.nce-diagnostics {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  font-size: 12px;
+  flex-shrink: 0;
+  border-top: 1px solid var(--nce-line);
+}
+.nce-diag-ok      { background: var(--nce-ok-bg); color: var(--nce-ok); }
+.nce-diag-error   { background: var(--nce-error-bg); color: var(--nce-error-text); }
+.nce-diag-pending { background: var(--nce-pending-bg); color: var(--nce-pending); }
+
+.nce-diag-close {
+  margin-left: auto;
+  background: transparent;
+  border: none;
+  color: inherit;
+  opacity: 0.6;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  padding: 0 2px;
+}
+.nce-diag-close:hover { opacity: 1; }
+
+/* ── CodeMirror fullscreen ───────────────────────────────────────────────────── */
+
+.CodeMirror-fullscreen {
+  position: fixed !important;
+  top: 0; left: 0; right: 0; bottom: 0;
+  z-index: 9999;
+  height: auto !important;
+}

@@ -1,0 +1,242 @@
+@import "./components/layout/TopBar.css";
+@import "./components/layout/MenuBar.css";
+@import "./components/layout/SettingsDialog.css";
+@import "./components/layout/FolderPicker.css";
+@import "./components/layout/ResizeHandle.css";
+@import "./components/layout/StatusBar.css";
+@import "./components/layout/AboutDialog.css";
+@import "./components/common/dialogs.css";
+@import "./components/common/QuickOpen.css";
+@import "./components/files/FileTree.css";
+@import "./components/search/SearchPanel.css";
+@import "./components/git/GitPanel.css";
+@import "./components/editor/EditorPane.css";
+@import "./components/common/FitMenu.css";
+@import "./components/terminal/TerminalPanel.css";
+@import "./components/assistant/assistant.css";
+@import "./components/assistant/panel.css";
+@import "./components/assistant/Composer.css";
+@import "./components/assistant/Sessions.css";
+@import "./components/assistant/Prompts.css";
+@import "./components/layout/Extensions.css";
+@import "./components/editor/FindWidget.css";
+@import "./components/editor/ImageView.css";
+@import "./components/editor/snippets.css";
+@import "./components/editor/conflicts.css";
+@import "./components/editor/blame.css";
+
+/* The window's shared rows: in every column — the sidebar, the editor, the assistant —
+   the tab row and the header under it have these heights, so their bottom lines run
+   straight across. Buttons in a header are 32px tall (FluxaWay's are 44). Plugins' panel
+   heads use --ce-head-h too. */
+:root {
+  --ce-tabs-h: 38px;
+  --ce-head-h: 48px;
+  --ce-head-button: 32px;
+}
+
+/* FluxaWay's Switch hides its checkbox with position: absolute but isn't positioned itself:
+   inside a scrolling box (Settings → SQL) the checkbox stays where the page first put it,
+   and clicking the switch focuses it there — the browser then scrolled the whole dialog
+   to show it. Anchored to the switch, it scrolls along. (To go into FluxaWay itself.) */
+.m-switch {
+  position: relative;
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+}
+
+#app {
+  height: 100vh;
+}
+
+.ce-app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.ce-body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: var(--ce-sidebar-w, 260px) 1fr var(--ce-chat-w, 380px);
+  /* Pin the single row to the container height (min 0) so tall editor content
+     scrolls internally instead of stretching the row past the viewport. */
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+}
+
+.ce-sidebar,
+.ce-main,
+.ce-chat-sidebar {
+  min-height: 0;
+}
+
+.ce-sidebar {
+  position: relative;
+  border-right: 1px solid var(--m-border);
+  background: var(--m-surface);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.ce-sidebar-tabs {
+  display: flex;
+  flex: none;
+  box-sizing: border-box;
+  min-height: var(--ce-tabs-h);
+  border-bottom: 1px solid var(--m-border);
+  container-type: inline-size;
+}
+
+/* four tabs don't fit a narrow sidebar: the inactive ones keep just the icon */
+@container (max-width: 330px) {
+  .ce-sidebar-tab:not(.ce-sidebar-tab-active) .ce-sidebar-tab-label {
+    display: none;
+  }
+}
+
+.ce-sidebar-tab {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 4px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--m-text-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ce-sidebar-tab:hover {
+  color: var(--m-text);
+}
+
+.ce-sidebar-tab-active {
+  color: var(--m-text);
+  border-bottom-color: var(--m-primary);
+}
+
+.ce-sidebar-tab-count {
+  background: var(--m-primary-soft, rgba(99, 102, 241, 0.18));
+  color: var(--m-primary);
+  border-radius: 999px;
+  padding: 0 6px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.ce-sidebar-view {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* the sidebar's resize handle sits on its right edge */
+.ce-sidebar > .ce-resize-x { right: -3px; }
+
+.ce-main {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.ce-editor-region {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+}
+
+.ce-editor-col {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+/* a plugin's panel beside the editor (registerSidePanel — the book's page preview) */
+.ce-side-col {
+  position: relative;
+  flex: none;
+  max-width: 70%;
+  border-left: 1px solid var(--m-border);
+}
+
+.ce-side-col > .ce-resize-x {
+  left: -3px;
+}
+
+/* A narrow window: the side columns give way to the editor between them, which keeps about a
+   third of it (at 760 px with the assistant open it was left 120 px). Wider, they are as dragged. */
+@media (max-width: 960px) {
+  .ce-body {
+    grid-template-columns:
+      min(var(--ce-sidebar-w, 260px), 30vw) minmax(0, 1fr) min(var(--ce-chat-w, 380px), 36vw);
+  }
+  .ce-side-col { max-width: min(70%, 36vw); }
+}
+
+.ce-terminal-region {
+  position: relative;
+  height: var(--ce-terminal-h, 260px);
+  min-height: 100px;
+  overflow: hidden;
+}
+
+/* the terminal's resize handle sits on its top edge */
+.ce-terminal-region > .ce-resize-y { top: -3px; }
+
+.ce-terminal-hidden {
+  display: none;
+}
+
+.ce-chat-sidebar {
+  position: relative;
+  border-left: 1px solid var(--m-border);
+  background: var(--m-surface);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.ce-right-view { flex: 1; min-height: 0; overflow: hidden; }
+/* The assistants' switch (Claude Code | LM Studio…, the plugins' registerAssistant): the window's
+   tab row (--ce-tabs-h), level with the sidebar's and the open files' */
+.ce-assistant-switch {
+  display: flex; align-items: center; gap: 2px; flex: none; box-sizing: border-box;
+  min-height: var(--ce-tabs-h); padding: 0 var(--m-space-3); border-bottom: 1px solid var(--m-border);
+}
+.ce-assistant-switch button {
+  border: 0; background: none; color: var(--m-text-muted); font: inherit; font-size: var(--m-font-size-xs);
+  padding: 2px var(--m-space-2); border-radius: var(--m-radius-sm); cursor: pointer;
+}
+.ce-assistant-switch button.is-active { background: var(--m-surface-muted); color: var(--m-text); font-weight: 600; }
+/* the switch on top, the chosen panel filling the rest */
+.ce-right-view:has(> .ce-assistant-switch) { display: flex; flex-direction: column; }
+.ce-right-view:has(> .ce-assistant-switch) > :last-child { flex: 1; min-height: 0; }
+/* no assistant on (Extensions): what to do about it */
+.ce-assistant-none {
+  display: flex; flex-direction: column; align-items: flex-start; gap: var(--m-space-2);
+  padding: var(--m-space-4) var(--m-space-3); color: var(--m-text-muted); font-size: var(--m-font-size-sm);
+}
+.ce-assistant-none p { margin: 0; }
+
+/* the chat panel's resize handle sits on its left edge */
+.ce-chat-sidebar > .ce-resize-x { left: -3px; }
+
+.ce-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  color: var(--m-text-muted);
+}

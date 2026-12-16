@@ -1,0 +1,54 @@
+# Every push and pull request: the backend's tests on Linux and Windows (the desktop's: a failure
+# there fails the run as one on Linux does), the translations' check,
+# and the editor in a real browser (tests/e2e, Playwright's Chromium) on Linux. The extensions are
+# tested in their own repository (fluxa-code-plugins), which loads this one.
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  tests:
+    name: tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e  # v10.3.2 (it keeps no v10 tag)
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - name: Install
+        run: uv sync --group dev
+      - name: Translations
+        run: uv run python scripts/check_i18n.py
+      - name: Backend tests
+        run: uv run python -m pytest tests --ignore=tests/e2e -q
+
+  e2e:
+    name: editor in the browser
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e  # v10.3.2 (it keeps no v10 tag)
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - name: Install
+        run: uv sync --group dev
+      - name: Chromium
+        run: uv run python -m playwright install --with-deps chromium
+      - name: Browser tests
+        run: uv run python -m pytest tests/e2e -q
+      - name: Keep the server logs of a failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-server-logs
+          path: /tmp/pytest-of-runner/**/server.log
+          if-no-files-found: ignore

@@ -1,0 +1,286 @@
+/* Absolutely fill the editor region so the whole editor subtree has a concrete
+   pixel box (a percentage height here wouldn't resolve reliably — which is why
+   scroll only worked in CodeMirror's position:fixed fullscreen mode). */
+.ce-editor {
+  display: flex;
+  flex-direction: column;
+  position: absolute;
+  inset: 0;
+}
+
+.ce-editor-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+/* the window's tab row (styles.css: --ce-tabs-h) */
+.ce-tabs {
+  display: flex;
+  box-sizing: border-box;
+  min-height: var(--ce-tabs-h);
+  overflow-x: auto;
+  border-bottom: 1px solid var(--m-border);
+  background: var(--m-surface);
+  flex-shrink: 0;
+}
+
+.ce-tab {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-2);
+  padding: 0 var(--m-space-3);
+  border-right: 1px solid var(--m-border);
+  cursor: pointer;
+  font-size: var(--m-font-size-sm);
+  white-space: nowrap;
+  color: var(--m-text-muted);
+}
+
+.ce-tab:hover {
+  background: var(--m-surface-muted);
+}
+
+.ce-tab-active {
+  color: var(--m-text);
+  background: var(--m-surface-muted);
+  box-shadow: inset 0 -2px 0 var(--m-primary);
+}
+
+.ce-tab-dirty {
+  color: var(--m-warning);
+  font-size: 0.6em;
+}
+
+.ce-tab-close {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: var(--m-font-size-md);
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 var(--m-space-1);
+  border-radius: var(--m-radius);
+}
+
+.ce-tab-close:hover {
+  background: var(--m-surface);
+  color: var(--m-danger);
+}
+
+/* the window's header row (styles.css: --ce-head-h) */
+.ce-editor-header {
+  display: flex;
+  flex-wrap: wrap; /* a narrow column (book preview open) stacks the buttons */
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--m-space-2) var(--m-space-3);
+  box-sizing: border-box;
+  min-height: var(--ce-head-h);
+  padding: var(--m-space-1) var(--m-space-3);
+  border-bottom: 1px solid var(--m-border);
+  background: var(--m-surface);
+}
+
+.ce-editor-path {
+  flex: 1 1 0; /* pushes the buttons right as a group — and gives way (…) before they wrap */
+  min-width: 0;
+  font-family: monospace;
+  font-size: var(--m-font-size-sm);
+  color: var(--m-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ce-editor-dirty {
+  color: var(--m-warning);
+}
+
+/* a plugin's panel under the editor (registerEditorPanel — the Bancos plugin's results) */
+.ce-editor-panel {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 90px;
+  max-height: 80%;
+  border-top: 1px solid var(--m-border);
+  background: var(--m-surface);
+}
+
+/* its resize handle sits on its top edge, as the terminal's */
+.ce-editor-panel > .ce-resize-y {
+  top: -3px;
+}
+
+.ce-editor-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+}
+
+/* the code editor with the find widget over it */
+.ce-code-area {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* the find box sits under the editor's toolbar (fluxaway-editor.css: 4px padding + 26px row) */
+.ce-code-area > .ce-find {
+  top: 35px;
+}
+
+/* the fold arrows (foldgutter) and the rulers */
+.CodeMirror-foldgutter { width: 12px; }
+.CodeMirror-foldgutter-open,
+.CodeMirror-foldgutter-folded { color: var(--m-text-muted); cursor: pointer; font-size: 11px; }
+.CodeMirror-foldgutter-open:after { content: "▾"; }
+.CodeMirror-foldgutter-folded:after { content: "▸"; }
+.CodeMirror-foldmarker {
+  color: var(--m-primary);
+  text-shadow: none;
+  font-family: inherit;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: rgba(125, 150, 200, 0.2);
+}
+.CodeMirror .ce-ruler {
+  border-left: 1px solid rgba(128, 128, 128, 0.3);
+}
+.CodeMirror .cm-trailingspace {
+  background: rgba(220, 80, 80, 0.25);
+  border-radius: 2px;
+}
+.CodeMirror .CodeMirror-activeline-background {
+  background: rgba(128, 128, 128, 0.09);
+}
+
+/* Make the editor fill the pane and scroll internally. The FullCodeEditor root
+   (.nce-wrap) is a flex column: toolbar (auto) + body (fills). Without a definite
+   height down this chain, CodeMirror grows with the content and the container
+   clips it — long files can't scroll and a freshly opened file can render blank. */
+.ce-editor-cm {
+  flex: 1;
+  min-height: 0;
+  border: none;
+  border-radius: 0;
+}
+
+.ce-editor-cm .nce-body {
+  flex: 1;
+  min-height: 0;
+}
+
+.ce-editor-cm .nce-editor-area {
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+}
+
+/* Fill the editor area by absolute box (same trick as CodeMirror's fullscreen),
+   because height:100% doesn't resolve against a stretched flex parent — that's
+   why the editor grew to content height and never scrolled. */
+.ce-editor-cm .nce-editor-area .CodeMirror {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: auto;
+}
+
+.ce-editor-header .m-button {
+  flex: none;
+  min-height: var(--ce-head-button);
+  padding: 0 var(--m-space-3);
+  white-space: nowrap;
+  grid-auto-flow: column; /* icon beside the label (m-button is a grid) */
+  column-gap: 6px;
+}
+
+/* Book chapters: Visual (the page editor) | Markdown (the file as Claude Code sees it) */
+.ce-view-switch {
+  display: inline-flex;
+  flex: none;
+  border: 1px solid var(--m-border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.ce-view-switch button {
+  border: none;
+  background: none;
+  color: var(--m-text-muted);
+  font-size: 12px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+.ce-view-switch button.is-active {
+  background: var(--m-primary-container, rgba(58, 111, 216, 0.22));
+  color: var(--m-text);
+}
+
+/* the editor groups (the split editor): side by side, the active one with the brighter tab row */
+.ce-editor-groups {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+.ce-editor-group {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.ce-editor-group + .ce-editor-group {
+  border-left: 1px solid var(--m-border);
+}
+
+.ce-editor-group:not(.ce-editor-group-active) .ce-tab-active {
+  box-shadow: inset 0 -2px 0 var(--m-text-muted);
+}
+
+/* the tab row's tools (split, close the group) at its right end */
+.ce-tabs-tools {
+  margin-left: auto;
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding: 0 4px;
+  gap: 2px;
+}
+
+.ce-tabs-tool {
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: var(--m-radius-sm);
+  background: none;
+  color: var(--m-text-muted);
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.ce-tabs-tool:hover { background: var(--m-surface-muted); color: var(--m-text); }
+
+.ce-tab-pin {
+  font-size: 11px;
+  color: var(--m-text-muted);
+}
+
+.ce-tab-pinned { padding-right: var(--m-space-3); }
+
+/* where a dragged tab lands */
+.ce-tab-drop-before { box-shadow: inset 2px 0 0 var(--m-primary); }
+.ce-tab-drop-after { box-shadow: inset -2px 0 0 var(--m-primary); }
+.ce-tab-active.ce-tab-drop-before { box-shadow: inset 2px 0 0 var(--m-primary), inset 0 -2px 0 var(--m-primary); }

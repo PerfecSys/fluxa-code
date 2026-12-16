@@ -1,0 +1,87 @@
+/* The prompt box: one bordered block — chips, the text, the bar (mode, model, effort,
+   @, image, send) — with the @ / / menu opening above it. */
+
+.ce-composer {
+  position: relative; display: flex; flex-direction: column; gap: var(--m-space-1);
+  margin: var(--m-space-2) var(--m-space-3) var(--m-space-3); padding: var(--m-space-2);
+  border: 1px solid var(--m-border); border-radius: var(--m-radius); background: var(--m-surface);
+}
+.ce-composer:focus-within { border-color: var(--m-primary); box-shadow: 0 0 0 1px var(--m-primary); }
+.ce-composer.is-disabled { opacity: 0.6; }
+.ce-composer-text {
+  width: 100%; box-sizing: border-box; min-height: 2.8em; max-height: 320px; resize: none; overflow-y: auto;
+  border: 0; outline: 0; background: transparent; color: var(--m-text);
+  font: inherit; line-height: 1.45; padding: 2px var(--m-space-1);
+}
+.ce-composer-chips { display: flex; flex-wrap: wrap; gap: var(--m-space-1); }
+.ce-composer-chip {
+  display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 1px var(--m-space-2);
+  border: 1px solid var(--m-border); border-radius: 999px; background: var(--m-surface-muted);
+  color: var(--m-text); font: inherit; font-size: var(--m-font-size-xs); cursor: pointer;
+}
+.ce-composer-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ce-composer-chip.is-off { color: var(--m-text-muted); text-decoration: line-through; }
+.ce-composer-image { position: relative; display: inline-block; }
+.ce-composer-image img {
+  display: block; width: 48px; height: 48px; object-fit: cover; border-radius: var(--m-radius-sm);
+  border: 1px solid var(--m-border);
+}
+.ce-composer-image button {
+  position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; padding: 0; line-height: 1;
+  border: 1px solid var(--m-border); border-radius: 50%; background: var(--m-surface); color: var(--m-text);
+  cursor: pointer; font-size: 12px;
+}
+.ce-composer-fault { color: var(--m-danger); font-size: var(--m-font-size-xs); }
+.ce-composer-bar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--m-space-1); }
+.ce-composer-gap { flex: 1; }
+.ce-composer-bar .m-icon-button {
+  width: 30px; min-width: 30px; height: 30px; min-height: 30px; border-radius: var(--m-radius-sm);
+}
+.ce-composer-mode {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px var(--m-space-2);
+  border: 1px solid var(--m-border); border-radius: 999px; background: none; color: var(--m-text);
+  font: inherit; font-size: var(--m-font-size-xs); cursor: pointer; white-space: nowrap;
+}
+.ce-composer-mode.is-edits { border-color: var(--m-warning); color: var(--m-warning); }
+.ce-composer-mode.is-plan { border-color: var(--m-primary); color: var(--m-primary); }
+.ce-composer-select {
+  max-width: 9.5em; border: 1px solid transparent; border-radius: var(--m-radius-sm); cursor: pointer;
+  color: var(--m-text-muted); font: inherit; font-size: var(--m-font-size-xs); padding: 1px 13px 1px 3px;
+  appearance: none; -webkit-appearance: none; background: transparent no-repeat right 3px center / 8px 8px
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M1 2.5l3 3 3-3' fill='none' stroke='%23888' stroke-width='1.3'/%3E%3C/svg%3E");
+}
+.ce-composer-select:hover, .ce-composer-select:focus { border-color: var(--m-border); color: var(--m-text); }
+.ce-composer-select option { background: var(--m-surface); color: var(--m-text); }
+.ce-composer-menu {
+  position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); z-index: 20; max-height: 280px; overflow-y: auto;
+  border: 1px solid var(--m-border); border-radius: var(--m-radius); background: var(--m-surface);
+  box-shadow: var(--m-shadow-lg, 0 8px 24px rgba(0, 0, 0, 0.25)); padding: 4px;
+}
+.ce-composer-option {
+  display: flex; align-items: baseline; gap: var(--m-space-2); padding: 4px var(--m-space-2);
+  border-radius: var(--m-radius-sm); cursor: pointer; font-size: var(--m-font-size-sm); min-width: 0;
+}
+.ce-composer-option.is-active { background: var(--m-primary-soft); }
+.ce-composer-option-name { flex: none; font-weight: 600; }
+code.ce-composer-option-name { color: var(--m-primary); }
+.ce-composer-option-hint { flex: none; color: var(--m-text-muted); font-family: ui-monospace, monospace; font-size: var(--m-font-size-xs); }
+.ce-composer-option-more {
+  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--m-text-muted); font-size: var(--m-font-size-xs);
+}
+.ce-composer-option-source { flex: none; color: var(--m-text-muted); font-size: var(--m-font-size-xs); opacity: 0.8; }
+
+/* spelling: the backdrop copies the text behind the (transparent) textarea, showing only
+   the red underlines — same box, font and wrapping as .ce-composer-text */
+.ce-composer-field { position: relative; }
+.ce-composer-field .ce-composer-text { position: relative; z-index: 1; display: block; scrollbar-gutter: stable; }
+.ce-composer-backdrop {
+  position: absolute; inset: 0; overflow: hidden; pointer-events: none; scrollbar-gutter: stable;
+  box-sizing: border-box; padding: 2px var(--m-space-1); border: 0;
+  font: inherit; line-height: 1.45; white-space: pre-wrap; overflow-wrap: break-word; color: transparent;
+}
+.ce-composer-backdrop mark {
+  background: none; color: transparent;
+  text-decoration: underline wavy #d93636; text-decoration-skip-ink: none;
+  text-underline-offset: 0.18em; text-decoration-thickness: 1px;
+}

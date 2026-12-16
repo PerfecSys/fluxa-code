@@ -1,0 +1,42 @@
+[project]
+name = "fluxa-code"
+version = "1.0.0"
+description = "A light, local desktop code editor (FastAPI + FluxaWay): terminal, Git, and extensions for databases, documents and the AI assistants (Claude Code, Codex, LM Studio)."
+license = "Apache-2.0"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "httpx>=0.28",
+    "pydantic>=2.10",
+    "pyflakes>=3.2",
+    "pyyaml>=6.0",
+    "spylls>=0.1.7",
+    "sqlparse>=0.5.5",
+    "websockets>=13",
+    "oracledb>=26.0.1",
+    "pg8000>=1.31.5",
+    "cryptography>=50.0.2",
+    "pymysql>=1.2.3",
+    "python-tds>=1.17.1",
+    "pyopenssl>=26.4.0",
+    "certifi>=2026.6.17",
+    "openpyxl>=3.1.5",
+    "ruff>=0.14",
+    # the company's own rules on what goes to an assistant: expressions run with a time limit (prompt_guard.py)
+    "regex>=2026.1.15",
+    # Windows only: the terminal (ConPTY) and the exe's own window (WebView2)
+    "pywinpty>=3.1; sys_platform == 'win32'",
+    "pywebview>=6.2.1; sys_platform == 'win32'",
+]
+
+[dependency-groups]
+dev = [
+    "playwright>=1.64.1",
+    "pytest>=9.1.1",
+]
+# The Windows exe: scripts/build_windows.sh and the release workflow install the versions of uv.lock
+windows-build = [
+    "pyinstaller>=6.22.3",
+]

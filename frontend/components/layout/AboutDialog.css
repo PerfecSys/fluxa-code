@@ -1,0 +1,9 @@
+/* Help → About Fluxa Code (AboutDialog.js) */
+.ce-about {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-3);
+}
+.ce-about-icon { font-size: 2.5rem; color: var(--m-text); }
+.ce-about-name { font-weight: 600; font-size: 1.15rem; }
+.ce-about-version { color: var(--m-text-muted); }

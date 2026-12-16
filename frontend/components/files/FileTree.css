@@ -1,0 +1,53 @@
+.ce-filetree {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* the window's header row (styles.css: --ce-head-h) */
+.ce-filetree-header {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-2);
+  box-sizing: border-box;
+  min-height: var(--ce-head-h);
+  padding: 0 var(--m-space-2) 0 var(--m-space-3);
+  font-size: var(--m-font-size-sm);
+  font-weight: 600;
+  color: var(--m-text-muted);
+  border-bottom: 1px solid var(--m-border);
+}
+
+.ce-filetree-header .m-icon-button {
+  width: var(--ce-head-button);
+  min-width: var(--ce-head-button);
+  min-height: var(--ce-head-button);
+}
+
+.ce-filetree-root {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ce-filetree-empty {
+  padding: var(--m-space-3);
+  color: var(--m-text-muted);
+  font-size: var(--m-font-size-sm);
+}
+
+.ce-filetree-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--m-space-2);
+}
+
+/* The drag & drop target (the target folder's row, or the whole body = the root) */
+.ce-drop-target {
+  outline: 1.5px dashed var(--m-primary);
+  outline-offset: -2px;
+  border-radius: var(--m-radius);
+  background: var(--m-primary-soft, rgba(99, 102, 241, 0.10));
+}

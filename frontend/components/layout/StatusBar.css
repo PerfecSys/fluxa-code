@@ -1,0 +1,59 @@
+.ce-statusbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 24px;
+  padding: 0 10px;
+  border-top: 1px solid var(--m-border);
+  background: var(--m-surface);
+  color: var(--m-text-muted);
+  font-size: 12px;
+  user-select: none;
+  flex: none;
+}
+
+.ce-statusbar-left,
+.ce-statusbar-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.ce-statusbar-item {
+  white-space: nowrap;
+}
+
+.ce-statusbar-path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ce-statusbar-dirty-dot,
+.ce-statusbar-unsaved {
+  color: var(--m-warning, #e2b93d);
+}
+
+.ce-statusbar-btn {
+  border: none;
+  background: none;
+  font: inherit;
+  padding: 0;
+  cursor: pointer;
+}
+
+.ce-statusbar-btn:hover {
+  color: var(--m-text);
+}
+
+.ce-statusbar-branch {
+  color: var(--m-text-muted);
+  flex: none;
+}
+
+/* merge/rebase in progress, next to the branch */
+.ce-statusbar-operation { color: var(--m-warning, #e0a800); font-weight: 600; }
+
+/* a newer release (app.js asks GitHub when the editor opens) */
+.ce-statusbar-update { color: var(--m-primary); font-weight: 600; }

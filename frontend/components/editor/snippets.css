@@ -1,0 +1,17 @@
+/* Snippets (components/editor/snippets.js): the tab stops while a snippet is being filled in,
+   and the prefixes in the autocomplete list. */
+
+.CodeMirror .ce-snippet-field {
+  background: rgba(128, 160, 255, 0.14);
+  border-bottom: 1px dotted rgba(128, 160, 255, 0.75);
+  border-radius: 2px;
+}
+
+.CodeMirror-hints .ce-snippet-hint {
+  color: var(--m-text-muted, #888);
+  font-style: italic;
+}
+
+.CodeMirror-hints .ce-snippet-hint.CodeMirror-hint-active {
+  color: #fff;
+}

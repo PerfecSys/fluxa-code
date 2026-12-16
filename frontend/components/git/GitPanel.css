@@ -1,0 +1,408 @@
+.ce-git {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+.ce-git-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 4px;
+  color: var(--m-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* Compact buttons in the header: five icons have to fit beside the branch. */
+.ce-git-header .m-icon-button {
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  min-height: 26px;
+  padding: 2px;
+  font-size: 13px;
+}
+
+/* Pull/Push/⋯/Refresh: the group pushes everything to the right. */
+.ce-git-tools {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+
+.ce-git-tools .m-icon-button { position: relative; }
+
+.ce-git-sync-count {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: 12px;
+  padding: 0 3px;
+  border-radius: 8px;
+  background: var(--m-primary);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 12px;
+  text-align: center;
+}
+
+/* The branch is a button: it opens the branch menu. */
+.ce-git-branch {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 4px;
+  border: none;
+  border-radius: var(--m-radius);
+  background: none;
+  color: var(--m-primary);
+  font: inherit;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+  white-space: nowrap;
+  cursor: pointer;
+  overflow: hidden;
+  /* Takes the room the sync buttons leave. */
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ce-git-branch:hover:not(:disabled) { background: var(--m-surface-muted); }
+
+/* The name shrinks to an ellipsis, but never disappears. */
+.ce-git-branch-name {
+  min-width: 28px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ce-git-title { flex: none; }
+
+.ce-git-caret {
+  flex: none;
+  font-size: 9px;
+}
+
+.ce-git-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 6px 8px;
+}
+
+.ce-git-group-title {
+  padding: 8px 6px 4px;
+  color: var(--m-text-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ce-git-row {
+  display: flex;
+  align-items: center;
+}
+
+.ce-git-file {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  border: none;
+  background: none;
+  color: var(--m-text);
+  text-align: left;
+  cursor: pointer;
+  border-radius: var(--m-radius);
+  padding: 4px 6px;
+  font-size: 13px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.ce-git-file:hover { background: var(--m-surface-muted); }
+
+.ce-git-badge {
+  flex: none;
+  width: 16px;
+  text-align: center;
+  font-family: monospace;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ce-git-badge-m { color: #e2b93d; }
+.ce-git-badge-u, .ce-git-badge-a { color: var(--m-success, #4caf50); }
+.ce-git-badge-d { color: var(--m-danger, #d9534f); }
+.ce-git-badge-r { color: var(--m-primary); }
+.ce-git-badge-c { color: var(--m-danger, #d9534f); }
+
+/* A merge/rebase in progress: what comes in, how many conflicts, Abort/Continue. */
+.ce-git-operation {
+  margin: 6px 6px 0;
+  padding: 6px 8px;
+  border: 1px solid var(--m-primary);
+  border-radius: var(--m-radius);
+  font-size: 12px;
+}
+.ce-git-operation.has-conflicts { border-color: var(--m-warning, #e0a800); }
+.ce-git-operation-line { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.ce-git-operation.has-conflicts .ce-git-operation-line i { color: var(--m-warning, #e0a800); }
+.ce-git-operation-hint { margin-top: 2px; color: var(--m-text-muted); }
+.ce-git-operation-actions { display: flex; justify-content: flex-end; gap: 4px; margin-top: 4px; }
+.ce-git-operation-actions .m-button { min-height: 26px; height: 26px; padding: 0 10px; font-size: 12px; }
+
+/* A file in conflict: its name stands out; a click opens it to resolve. */
+.ce-git-item-conflict .ce-git-name { color: var(--m-warning, #e0a800); }
+
+/* The conflict warning, above the lists. */
+.ce-git-conflicts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 6px 0;
+  padding: 6px 8px;
+  border: 1px solid var(--m-danger, #d9534f);
+  border-radius: var(--m-radius);
+  color: var(--m-danger, #d9534f);
+  font-size: 12px;
+}
+
+/* A commit's file's +N −M, on the right. */
+.ce-git-counts {
+  flex: none;
+  margin-left: auto;
+  font-family: monospace;
+  font-size: 11px;
+}
+
+.ce-git-add { color: var(--m-success, #4caf50); }
+.ce-git-del { color: var(--m-danger, #d9534f); }
+
+.ce-git-name { flex: none; }
+
+.ce-git-dir {
+  color: var(--m-text-muted);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ce-git-actions {
+  flex: none;
+  display: none;
+  align-items: center;
+}
+
+.ce-git-item:hover .ce-git-actions { display: flex; }
+
+.ce-git-diff {
+  margin: 2px 6px 8px 26px;
+  border: 1px solid var(--m-border);
+  border-radius: var(--m-radius);
+  max-height: 260px;
+}
+
+.ce-git-loading {
+  padding: 6px 26px;
+  color: var(--m-text-muted);
+  font-size: 12px;
+}
+
+.ce-git-clean {
+  padding: 6px;
+  color: var(--m-text-muted);
+  font-size: 13px;
+}
+
+.ce-git-stage-all { padding: 4px 6px; }
+
+/* History: a collapsible section with the same heading as the others. */
+.ce-git-section-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 8px 6px 4px;
+  border: none;
+  background: none;
+  color: var(--m-text-muted);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ce-git-section-toggle .bi { font-size: 10px; }
+
+.ce-git-commit-row {
+  display: block;
+  width: 100%;
+  padding: 4px 6px;
+  border: none;
+  border-radius: var(--m-radius);
+  background: none;
+  color: var(--m-text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.ce-git-commit-row:hover, .ce-git-commit-row.is-open { background: var(--m-surface-muted); }
+
+.ce-git-commit-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ce-git-hash {
+  flex: none;
+  font-family: monospace;
+  font-size: 11px;
+  color: var(--m-text-muted);
+}
+
+.ce-git-subject {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The commit's branch/tag chips (%D). */
+.ce-git-ref {
+  flex: none;
+  max-width: 96px;
+  padding: 0 5px;
+  border: 1px solid var(--m-border);
+  border-radius: 8px;
+  color: var(--m-text-muted);
+  font-size: 10px;
+  line-height: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ce-git-ref-head { border-color: var(--m-primary); color: var(--m-primary); }
+.ce-git-ref-tag { border-color: #e2b93d; color: #e2b93d; }
+
+.ce-git-commit-meta {
+  color: var(--m-text-muted);
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ce-git-commit-detail {
+  margin: 2px 6px 8px;
+  padding-left: 6px;
+  border-left: 2px solid var(--m-border);
+}
+
+.ce-git-commit-subject {
+  padding: 2px 6px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: pre-wrap;
+}
+
+.ce-git-commit-body {
+  margin: 0;
+  padding: 2px 6px 6px;
+  color: var(--m-text-muted);
+  font: inherit;
+  font-size: 12px;
+  white-space: pre-wrap;
+}
+
+.ce-git-norepo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 12px;
+}
+
+.ce-git-error {
+  margin: 0 10px 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--m-danger, #d9534f);
+  border-radius: var(--m-radius);
+  color: var(--m-danger, #d9534f);
+  font-size: 12px;
+  max-height: 90px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+}
+
+.ce-git-commit {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--m-border);
+}
+
+.ce-git-msg {
+  resize: vertical;
+  min-height: 40px;
+  padding: 6px 8px;
+  background: var(--m-surface-muted);
+  color: var(--m-text);
+  border: 1px solid var(--m-border);
+  border-radius: var(--m-radius);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.ce-git-msg:focus { border-color: var(--m-primary); }
+
+/* Git badges in the file tree — the state's colour of the design and the theme (a fixed amber
+   read badly on a light background and on the selected row, Metallic most of all) */
+.ce-filetree { --ce-git-changed: color-mix(in srgb, var(--m-warning, #b54708) 60%, var(--m-text)); } /* Bootstrap's yellow is a fill, not a text colour: toward the text's, it reads */
+.ce-filetree .ce-git-mark-m { color: var(--ce-git-changed); }
+.ce-filetree .ce-git-mark-u, .ce-filetree .ce-git-mark-a { color: var(--m-success, #4caf50); }
+.ce-filetree .ce-git-mark-d { color: var(--m-danger, #d9534f); text-decoration: line-through; }
+.ce-filetree .ce-git-mark-r { color: var(--m-primary); }
+.ce-filetree .ce-git-mark-c { color: var(--m-danger, #d9534f); }
+/* the selected row: the name in the selection's colour, as any selected name; its letter keeps
+   saying the state */
+.ce-filetree .m-tree-item-selected > .m-tree-row [class^="ce-git-mark-"] { color: inherit; }
+.ce-filetree .m-tree-item-selected > .m-tree-row .ce-git-mark-m .ce-git-tree-letter { color: var(--ce-git-changed); }
+.ce-filetree .m-tree-item-selected > .m-tree-row :is(.ce-git-mark-u, .ce-git-mark-a) .ce-git-tree-letter { color: var(--m-success, #4caf50); }
+.ce-filetree .m-tree-item-selected > .m-tree-row :is(.ce-git-mark-d, .ce-git-mark-c) .ce-git-tree-letter { color: var(--m-danger, #d9534f); }
+
+.ce-git-tree-letter {
+  margin-left: 6px;
+  font-family: monospace;
+  font-size: 10px;
+  font-weight: 700;
+  opacity: 0.9;
+}
+
+.ce-git-tree-dot {
+  margin-left: 6px;
+  font-size: 9px;
+  color: #e2b93d;
+}
+
+/* Clone a repository (CloneDialog.js). */
+.ce-clone { display: flex; flex-direction: column; gap: 10px; min-width: min(460px, 80vw); }
+.ce-clone-hint { margin: 0; font-size: 12px; color: var(--m-text-muted); word-break: break-all; }
+.ce-clone-busy { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; font-size: 12px; color: var(--m-text-muted); }

@@ -1,0 +1,4 @@
+prettier 3.9.10 (MIT) — https://github.com/prettier/prettier
+Files: standalone.mjs, plugins/babel.mjs, plugins/estree.mjs, plugins/typescript.mjs, plugins/postcss.mjs, plugins/html.mjs, LICENSE
+Source: https://cdn.jsdelivr.net/npm/prettier@3.9.10/ (the package's own ESM files)
+Vendored by scripts/vendor_editor_libs.py.

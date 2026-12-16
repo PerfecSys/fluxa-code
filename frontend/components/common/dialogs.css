@@ -1,0 +1,36 @@
+.ce-dialog-message {
+  margin: 0 0 var(--m-space-3);
+  white-space: pre-line; /* a message with lines (a list of commands) keeps them */
+}
+
+.ce-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--m-space-2);
+  margin-top: var(--m-space-3);
+}
+
+/* Two versions of a file (DiskConflict.js): the comparison makes it wider */
+.ce-disk-dialog.m-dialog { width: min(720px, calc(100vw - 32px)); }
+.ce-disk-dialog.is-comparing.m-dialog { width: min(980px, calc(100vw - 32px)); }
+.ce-disk-compare {
+  max-height: min(55dvh, 520px);
+  overflow: auto;
+  border: 1px solid var(--m-border);
+  border-radius: var(--m-radius);
+}
+.ce-disk-compare .ce-diff { max-height: none; border-top: 0; }
+.ce-disk-legend {
+  display: flex;
+  gap: var(--m-space-3);
+  margin: 0;
+  padding: var(--m-space-1) var(--m-space-2);
+  font-size: var(--m-font-size-sm);
+  border-bottom: 1px solid var(--m-border);
+}
+.ce-disk-legend span { padding: 0 var(--m-space-1); border-radius: var(--m-radius); }
+.ce-disk-hint {
+  margin: var(--m-space-3) 0 0;
+  font-size: var(--m-font-size-sm);
+  color: var(--m-text-muted);
+}

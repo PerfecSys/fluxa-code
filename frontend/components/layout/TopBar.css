@@ -1,0 +1,51 @@
+.ce-topbar {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-4);
+  height: 52px;
+  padding: 0 var(--m-space-4);
+  background: var(--m-surface);
+  border-bottom: 1px solid var(--m-border);
+  flex-shrink: 0;
+}
+
+.ce-topbar-brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--m-space-2);
+  font-weight: 600;
+  color: var(--m-text);
+  white-space: nowrap;
+}
+
+.ce-topbar-status {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-4);
+  min-width: 0;
+  color: var(--m-text-muted);
+  font-size: var(--m-font-size-sm);
+}
+
+.ce-topbar-workspace {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* an assistant waits for an answer in its closed column */
+.ce-topbar-asking { position: relative; color: var(--m-warning); }
+.ce-topbar-asking::after {
+  content: ""; position: absolute; top: 8px; right: 8px; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--m-warning);
+}
+
+/* a narrow window: the name gives way to the menus and the buttons, which stay inside it */
+@media (max-width: 720px) {
+  .ce-topbar { gap: var(--m-space-2); padding: 0 var(--m-space-2); }
+  .ce-topbar-brand > span { display: none; }
+  .ce-topbar .ce-menubar-btn { padding: var(--m-space-1) var(--m-space-2); }
+  .ce-topbar > .m-icon-button { width: 36px; min-width: 36px; }
+}

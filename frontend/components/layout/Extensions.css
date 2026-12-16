@@ -1,0 +1,164 @@
+/* Settings → Extensions (Extensions.js) */
+
+.ce-ext {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ce-ext-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ce-ext-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--m-border);
+  border-radius: var(--m-radius, 8px);
+}
+
+.ce-ext-item.has-error {
+  border-color: var(--m-danger, #d9534f);
+}
+
+.ce-ext-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.ce-ext-item > :last-child {
+  flex: none;
+}
+
+.ce-ext-name {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.ce-ext-version,
+.ce-ext-badge {
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--m-text-muted);
+}
+
+.ce-ext-badge {
+  padding: 0 6px;
+  border: 1px solid var(--m-border);
+  border-radius: 999px;
+}
+
+.ce-ext-desc {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--m-text-muted);
+}
+
+.ce-ext-error {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--m-danger, #d9534f);
+  word-break: break-word;
+}
+
+.ce-ext-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--m-radius, 8px);
+  background: var(--m-surface-variant, rgba(127, 127, 127, 0.12));
+  font-size: 13px;
+}
+
+.ce-ext-empty {
+  color: var(--m-text-muted);
+}
+
+.ce-ext-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ce-ext-actions .m-button {
+  grid-auto-flow: column; /* icon beside the label (m-button is a grid) */
+  column-gap: 6px;
+}
+
+/* the Installed / Available tabs (Extensions.js) */
+.ce-ext-tabs {
+  margin-bottom: 4px;
+}
+
+/* Available (AvailableExtensions.js): each source, its extensions, signing in */
+.ce-ext-source {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ce-ext-source + .ce-ext-source {
+  padding-top: 10px;
+  border-top: 1px solid var(--m-border);
+}
+
+.ce-ext-source-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 13px; /* level with the cards' content below: their border (1px) + padding (12px) */
+}
+
+.ce-ext-source-head .ce-ext-name .bi {
+  color: var(--m-text-muted);
+}
+
+.ce-ext-source .m-alert .m-button {
+  margin-top: 6px;
+}
+
+.ce-ext-item .m-button,
+.ce-ext-source-head .m-button {
+  grid-auto-flow: column; /* icon beside the label (m-button is a grid) */
+  column-gap: 6px;
+  white-space: nowrap;
+}
+
+.ce-ext-muted {
+  font-size: 12px;
+  color: var(--m-text-muted);
+  text-align: right;
+}
+
+.ce-ext-signin {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--m-border);
+  border-radius: var(--m-radius, 8px);
+}
+
+.ce-ext-signin-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+@media (max-width: 560px) {
+  .ce-ext-signin-row {
+    grid-template-columns: 1fr;
+  }
+}

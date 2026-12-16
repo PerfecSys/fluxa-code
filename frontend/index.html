@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Fluxa Code</title>
+
+    <link rel="icon" href="/assets/icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/assets/icon.ico" sizes="32x32" />
+
+    <link rel="stylesheet" href="/dist/fluxaway-ui.css" />
+    <!-- FluxaWay's other designs: inert until Settings → Design picks one (data-design) -->
+    <link rel="stylesheet" href="/dist/fluxaway-bootstrap.css" />
+    <link rel="stylesheet" href="/dist/fluxaway-metallic.css" />
+    <link rel="stylesheet" href="/dist/fluxaway-editor.css" />
+    <link rel="stylesheet" href="/assets/fonts/bootstrap-icons.min.css" />
+
+    <link rel="stylesheet" href="/assets/codemirror/codemirror.min.css" />
+    <link rel="stylesheet" href="/assets/codemirror/theme/material-darker.min.css" />
+    <link rel="stylesheet" href="/assets/codemirror/addon/dialog/dialog.min.css" />
+    <link rel="stylesheet" href="/assets/codemirror/addon/hint/show-hint.min.css" />
+    <link rel="stylesheet" href="/assets/codemirror/addon/display/fullscreen.min.css" />
+    <link rel="stylesheet" href="/assets/codemirror/addon/lint/lint.min.css" />
+    <link rel="stylesheet" href="/assets/codemirror/addon/fold/foldgutter.min.css" />
+    <link rel="stylesheet" href="/assets/codemirror/addon/search/matchesonscrollbar.min.css" />
+
+    <link rel="stylesheet" href="/assets/xterm/xterm.css" />
+
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div id="app"></div>
+
+    <!-- CodeMirror core (global, non-module — required by FluxaWay's FullCodeEditor) -->
+    <script src="/assets/codemirror/codemirror.min.js"></script>
+
+    <!-- Language modes -->
+    <script src="/assets/codemirror/addon/mode/simple.min.js"></script>
+    <script src="/assets/codemirror/mode/python/python.min.js"></script>
+    <script src="/assets/codemirror/mode/javascript/javascript.min.js"></script>
+    <script src="/assets/codemirror/mode/css/css.min.js"></script>
+    <script src="/assets/codemirror/mode/xml/xml.min.js"></script>
+    <script src="/assets/codemirror/mode/htmlmixed/htmlmixed.min.js"></script>
+    <script src="/assets/codemirror/mode/markdown/markdown.min.js"></script>
+    <script src="/assets/codemirror/mode/clike/clike.min.js"></script>
+    <script src="/assets/codemirror/mode/go/go.min.js"></script>
+    <script src="/assets/codemirror/mode/rust/rust.min.js"></script>
+    <script src="/assets/codemirror/mode/shell/shell.min.js"></script>
+    <script src="/assets/codemirror/mode/yaml/yaml.min.js"></script>
+    <script src="/assets/codemirror/mode/sql/sql.min.js"></script>
+    <script src="/assets/codemirror/mode/dockerfile/dockerfile.min.js"></script>
+    <script src="/assets/codemirror/mode/toml/toml.min.js"></script>
+    <script src="/assets/codemirror/mode/properties/properties.min.js"></script>
+    <script src="/assets/codemirror/mode/powershell/powershell.min.js"></script>
+    <script src="/assets/codemirror/mode/php/php.min.js"></script>
+    <script src="/assets/codemirror/mode/lua/lua.min.js"></script>
+    <script src="/assets/codemirror/mode/perl/perl.min.js"></script>
+
+    <!-- Addons -->
+    <script src="/assets/codemirror/addon/edit/matchbrackets.min.js"></script>
+    <script src="/assets/codemirror/addon/edit/closebrackets.min.js"></script>
+    <script src="/assets/codemirror/addon/hint/show-hint.min.js"></script>
+    <script src="/assets/codemirror/addon/hint/anyword-hint.min.js"></script>
+    <script src="/assets/codemirror/addon/lint/lint.min.js"></script>
+    <!-- JSHint global: JavaScript's warnings (components/editor/linters.js) -->
+    <script src="/assets/jshint/jshint.min.js"></script>
+    <script src="/assets/codemirror/addon/search/searchcursor.min.js"></script>
+    <script src="/assets/codemirror/addon/search/search.min.js"></script>
+    <script src="/assets/codemirror/addon/search/jump-to-line.min.js"></script>
+    <script src="/assets/codemirror/addon/dialog/dialog.min.js"></script>
+    <script src="/assets/codemirror/addon/comment/comment.min.js"></script>
+    <script src="/assets/codemirror/addon/display/fullscreen.min.js"></script>
+    <!-- the editor's editing features (components/editor/codeEditing.js): folding, the cursor's
+         line, trailing spaces, rulers, the selection's other occurrences, the find widget's
+         scrollbar marks, and the sublime keymap's commands behind VS Code's keys -->
+    <script src="/assets/codemirror/addon/fold/foldcode.min.js"></script>
+    <script src="/assets/codemirror/addon/fold/foldgutter.min.js"></script>
+    <script src="/assets/codemirror/addon/fold/brace-fold.min.js"></script>
+    <script src="/assets/codemirror/addon/fold/indent-fold.min.js"></script>
+    <script src="/assets/codemirror/addon/fold/xml-fold.min.js"></script>
+    <script src="/assets/codemirror/addon/fold/markdown-fold.min.js"></script>
+    <script src="/assets/codemirror/addon/fold/comment-fold.min.js"></script>
+    <script src="/assets/codemirror/addon/selection/active-line.min.js"></script>
+    <script src="/assets/codemirror/addon/edit/trailingspace.min.js"></script>
+    <script src="/assets/codemirror/addon/display/rulers.min.js"></script>
+    <script src="/assets/codemirror/addon/search/match-highlighter.min.js"></script>
+    <script src="/assets/codemirror/addon/scroll/annotatescrollbar.min.js"></script>
+    <script src="/assets/codemirror/addon/search/matchesonscrollbar.min.js"></script>
+    <script src="/assets/codemirror/keymap/sublime.min.js"></script>
+    <!-- runMode: highlight code outside an editor (the assistants' code blocks: components/assistant/markdown.js) -->
+    <script src="/assets/codemirror/addon/runmode/runmode.min.js"></script>
+
+    <!-- xterm.js (global, non-module) for the integrated terminal -->
+    <script src="/assets/xterm/xterm.js"></script>
+    <script src="/assets/xterm/addon-fit.js"></script>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

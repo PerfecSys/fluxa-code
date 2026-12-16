@@ -1,0 +1,38 @@
+/* Earlier conversations: their own view in the panel, and the latest three in an empty
+   conversation. Rows like the prompts'. */
+
+.ce-sessions { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ce-sessions:focus { outline: none; }
+.ce-sessions-head {
+  display: flex; align-items: center; gap: var(--m-space-2); padding: var(--m-space-1) var(--m-space-2) var(--m-space-1) var(--m-space-3);
+  border-bottom: 1px solid var(--m-border); font-weight: 600; font-size: var(--m-font-size-sm);
+}
+.ce-sessions-head > span { flex: 1; }
+.ce-sessions > .ce-sessions-list { flex: 1; min-height: 0; overflow-y: auto; border-top: 0; }
+.ce-sessions > .m-spinner, .ce-sessions-none { margin: var(--m-space-3); }
+.ce-sessions-none { color: var(--m-text-muted); font-size: var(--m-font-size-sm); }
+.ce-sessions-list { display: flex; flex-direction: column; border-top: 1px solid var(--m-border); }
+.ce-session {
+  display: flex; flex-direction: column; gap: 2px; width: 100%; padding: var(--m-space-2) var(--m-space-3);
+  border: 0; border-bottom: 1px solid var(--m-border); background: none; color: var(--m-text);
+  font: inherit; text-align: start; cursor: pointer;
+}
+.ce-session:hover, .ce-session:focus-visible { background: var(--m-surface-muted); }
+.ce-session-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ce-session-meta { color: var(--m-text-muted); font-size: var(--m-font-size-xs); }
+.ce-sessions-recent .ce-session { padding-inline: var(--m-space-1); }
+.ce-session.is-compact { flex-direction: row; align-items: baseline; gap: var(--m-space-2); padding-block: 6px; }
+.ce-session.is-compact .ce-session-title { flex: 1; min-width: 0; }
+.ce-session.is-compact .ce-session-meta { flex: none; }
+.ce-agent-head .m-icon-button.is-active { background: var(--m-surface-muted); color: var(--m-primary); }
+
+/* the search in what the user wrote: a hit is a row with its copy button */
+.ce-sessions-search { padding: var(--m-space-2) var(--m-space-2) var(--m-space-2) var(--m-space-3); }
+.ce-hit { display: flex; align-items: center; border-bottom: 1px solid var(--m-border); }
+.ce-hit .ce-session { flex: 1; min-width: 0; border-bottom: 0; }
+.ce-hit-text {
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.ce-hit-text mark { background: rgba(255, 211, 61, 0.45); color: inherit; border-radius: 2px; }
+.ce-hit-copy { flex: none; margin-right: var(--m-space-2); }

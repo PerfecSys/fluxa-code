@@ -1,0 +1,94 @@
+.ce-quickopen-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--m-z-dialog);
+  background: rgba(0, 0, 0, 0.35);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 12vh;
+}
+
+.ce-quickopen {
+  width: min(640px, 92vw);
+  max-height: 60vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--m-surface);
+  border: 1px solid var(--m-border);
+  border-radius: 10px;
+  box-shadow: var(--m-shadow-lg, 0 12px 40px rgba(0, 0, 0, 0.45));
+  overflow: hidden;
+}
+
+.ce-quickopen-input {
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--m-text);
+  font: inherit;
+  font-size: 15px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--m-border);
+}
+
+.ce-quickopen-list {
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.ce-quickopen-item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.ce-quickopen-item-active {
+  background: var(--m-primary-soft, rgba(99, 102, 241, 0.18));
+}
+
+.ce-quickopen-icon {
+  color: var(--m-text-muted);
+  flex: none;
+  align-self: center;
+}
+
+.ce-quickopen-name {
+  color: var(--m-text);
+  flex: none;
+}
+
+.ce-quickopen-dir {
+  color: var(--m-text-muted);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ce-quickopen-name b,
+.ce-quickopen-dir b {
+  color: var(--m-primary);
+  font-weight: 600;
+}
+
+.ce-quickopen-empty {
+  padding: 14px;
+  color: var(--m-text-muted);
+  text-align: center;
+}
+
+.ce-quickopen-footer {
+  padding: 6px 12px;
+  border-top: 1px solid var(--m-border);
+  color: var(--m-text-muted);
+  font-size: 11px;
+  user-select: none;
+}

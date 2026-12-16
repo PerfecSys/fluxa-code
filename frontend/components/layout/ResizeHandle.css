@@ -1,0 +1,26 @@
+.ce-resize {
+  position: absolute;
+  z-index: 5;
+  background: transparent;
+  transition: background 0.15s;
+}
+
+.ce-resize:hover {
+  background: var(--m-primary);
+}
+
+/* Vertical divider between columns — drag left/right */
+.ce-resize-x {
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  cursor: col-resize;
+}
+
+/* Horizontal divider between stacked panes — drag up/down */
+.ce-resize-y {
+  left: 0;
+  right: 0;
+  height: 6px;
+  cursor: row-resize;
+}

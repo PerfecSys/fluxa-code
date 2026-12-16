@@ -1,0 +1,159 @@
+/* What every assistant's panel shares (components/assistant): the content of a proposed
+   change and its buttons, the diff (DiffView.js), and Markdown's code (markdown.js). */
+
+.ce-proposal-content {
+  margin: 0;
+  padding: var(--m-space-3);
+  max-height: 240px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: var(--m-font-size-xs);
+  background: var(--m-surface);
+}
+
+.ce-proposal-actions {
+  display: flex;
+  flex-wrap: wrap; /* "Always allow python3 -m unittest" takes its own line in a narrow panel */
+  justify-content: flex-end;
+  gap: var(--m-space-2);
+  padding: var(--m-space-2) var(--m-space-3);
+  border-top: 1px solid var(--m-border);
+}
+.ce-proposal-actions code { font-size: 0.85em; }
+
+.ce-proposal-decision {
+  padding: var(--m-space-2) var(--m-space-3);
+  border-top: 1px solid var(--m-border);
+  font-size: var(--m-font-size-sm);
+  font-weight: 600;
+}
+
+.ce-diff {
+  max-height: 320px;
+  overflow: auto;
+  border-top: 1px solid var(--m-border);
+  font-family: monospace;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.ce-diff-line {
+  display: flex;
+  white-space: pre;
+}
+
+.ce-diff-sign {
+  flex: none;
+  width: 18px;
+  text-align: center;
+  user-select: none;
+  color: var(--m-text-muted);
+}
+
+.ce-diff-text {
+  flex: 1;
+  overflow-x: auto;
+}
+
+.ce-diff-add {
+  background: rgba(76, 175, 80, 0.12);
+}
+
+.ce-diff-add .ce-diff-sign { color: var(--m-success, #4caf50); }
+
+.ce-diff-del {
+  background: rgba(217, 83, 79, 0.12);
+}
+
+.ce-diff-del .ce-diff-sign { color: var(--m-danger, #d9534f); }
+
+.ce-diff-skip {
+  padding: 2px 18px;
+  color: var(--m-text-muted);
+  background: var(--m-surface-muted);
+  font-size: 11px;
+  user-select: none;
+}
+
+.ce-md-inline-code {
+  background: var(--m-surface-muted);
+  border: 1px solid var(--m-border);
+  border-radius: 4px;
+  padding: 0 4px;
+  font-family: monospace;
+  font-size: 12px;
+}
+
+.ce-md-table-box {
+  margin: 8px 0;
+  overflow-x: auto;
+}
+
+.ce-md-table {
+  border-collapse: collapse;
+  font-size: var(--m-font-size-sm);
+}
+
+/* a value (a masked number, an address) stays whole: the conversation breaks long words
+   anywhere, and a table too wide for it scrolls in its box instead */
+.ce-md-table th,
+.ce-md-table td {
+  padding: 3px 8px;
+  border: 1px solid var(--m-border);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.ce-md-table th {
+  background: var(--m-surface-muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ce-md-code {
+  margin: 8px 0;
+  border: 1px solid var(--m-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.ce-md-code-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 3px 10px;
+  background: var(--m-surface-muted);
+  border-bottom: 1px solid var(--m-border);
+}
+
+.ce-md-code-lang {
+  color: var(--m-text-muted);
+  font-size: 11px;
+  font-family: monospace;
+}
+
+.ce-md-code-copy {
+  border: none;
+  background: none;
+  color: var(--m-text-muted);
+  font-size: 11px;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+.ce-md-code-copy:hover {
+  color: var(--m-text);
+}
+
+.ce-md-code-body {
+  margin: 0;
+  padding: 10px 12px;
+  overflow-x: auto;
+  font-size: 12px;
+  line-height: 1.5;
+  background: #212121; /* material-darker background, matches the editor */
+  color: #eef;
+}

@@ -1,0 +1,27 @@
+CodeMirror 5.65.18 (MIT) — https://codemirror.net/5/
+Minified builds from cdnjs (https://cdnjs.com/libraries/codemirror), the same
+source as the core, add-ons, modes and theme already in this folder.
+
+Added by scripts/vendor_editor_libs.py:
+  addon/fold/foldcode.min.js
+  addon/fold/foldgutter.min.js
+  addon/fold/foldgutter.min.css
+  addon/fold/brace-fold.min.js
+  addon/fold/indent-fold.min.js
+  addon/fold/xml-fold.min.js
+  addon/fold/markdown-fold.min.js
+  addon/fold/comment-fold.min.js
+  addon/selection/active-line.min.js
+  addon/edit/trailingspace.min.js
+  addon/display/rulers.min.js
+  addon/search/match-highlighter.min.js
+  addon/scroll/annotatescrollbar.min.js
+  addon/search/matchesonscrollbar.min.js
+  addon/search/matchesonscrollbar.min.css
+  keymap/sublime.min.js
+  mode/toml/toml.min.js
+  mode/properties/properties.min.js
+  mode/powershell/powershell.min.js
+  mode/php/php.min.js
+  mode/lua/lua.min.js
+  mode/perl/perl.min.js

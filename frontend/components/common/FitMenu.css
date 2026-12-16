@@ -1,0 +1,29 @@
+/* FitMenu: one line per item, the shortcut on the right. */
+
+.ce-fit-box {
+  display: contents;
+}
+
+.ce-fit-menu.m-context-menu {
+  max-width: none;
+  max-height: calc(100vh - 16px); /* taller than the window (a long list of suggestions): it scrolls */
+  overflow-y: auto;
+}
+
+.ce-fit-menu .m-context-menu-button {
+  white-space: nowrap;
+}
+
+.ce-menu-label {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--m-space-5, 24px);
+}
+
+.ce-menu-key {
+  font-family: inherit;
+  font-size: var(--m-font-size-sm);
+  color: var(--m-text-muted);
+}

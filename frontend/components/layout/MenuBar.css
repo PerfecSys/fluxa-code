@@ -1,0 +1,20 @@
+.ce-menubar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.ce-menubar-btn {
+  border: none;
+  background: transparent;
+  color: var(--m-text-muted);
+  font-size: var(--m-font-size-sm);
+  padding: var(--m-space-1) var(--m-space-3);
+  border-radius: var(--m-radius);
+  cursor: pointer;
+}
+
+.ce-menubar-btn:hover {
+  background: var(--m-surface-muted);
+  color: var(--m-text);
+}

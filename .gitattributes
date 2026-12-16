@@ -1,0 +1,3 @@
+# Every text file with LF, on every system: GitHub's Windows checkout would make them CRLF, and
+# its installer would carry other files than the one built from WSL (the dictionary with a \r a line).
+* text=auto eol=lf

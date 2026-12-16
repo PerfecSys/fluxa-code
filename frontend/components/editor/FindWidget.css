@@ -1,0 +1,143 @@
+/* The find box, at the top right of the code (VS Code's place), over the editor */
+.ce-find {
+  position: absolute;
+  top: 0;
+  right: 18px;
+  z-index: 6;
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  padding: 4px 6px 4px 2px;
+  border: 1px solid var(--m-border);
+  border-top: none;
+  border-radius: 0 0 var(--m-radius) var(--m-radius);
+  background: var(--m-surface);
+  box-shadow: var(--m-shadow-2);
+  font-size: 12px;
+  color: var(--m-text);
+}
+
+.ce-find-expander {
+  flex: none;
+  width: 16px;
+  border: none;
+  background: none;
+  color: var(--m-text-muted);
+  cursor: pointer;
+  padding: 0;
+  font-size: 10px;
+  border-radius: var(--m-radius-sm);
+}
+
+.ce-find-expander:hover { background: var(--m-surface-raised); color: var(--m-text); }
+
+.ce-find-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ce-find-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 26px;
+}
+
+/* the text with its toggles inside, as one field */
+.ce-find-field {
+  display: flex;
+  align-items: center;
+  width: 260px;
+  height: 26px;
+  box-sizing: border-box;
+  padding: 0 2px 0 6px;
+  border: 1px solid var(--m-border);
+  border-radius: var(--m-radius-sm);
+  background: var(--m-surface-muted);
+}
+
+.ce-find-field:focus-within { border-color: var(--m-primary); }
+.ce-find-field.is-empty:focus-within { border-color: var(--m-danger); }
+
+.ce-find-field input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: none;
+  color: var(--m-text);
+  font: inherit;
+  font-size: 12px;
+  outline: none;
+  padding: 0;
+}
+
+.ce-find-toggle {
+  flex: none;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 3px;
+  border: none;
+  border-radius: var(--m-radius-sm);
+  background: none;
+  color: var(--m-text-muted);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.ce-find-toggle:hover { background: var(--m-surface-raised); color: var(--m-text); }
+
+.ce-find-toggle.is-active {
+  background: var(--m-primary-soft);
+  color: var(--m-primary);
+}
+
+.ce-find-ab { text-decoration: underline; }
+
+.ce-find-count {
+  flex: none;
+  min-width: 70px;
+  padding: 0 4px;
+  color: var(--m-text-muted);
+  white-space: nowrap;
+}
+
+.ce-find-count.is-empty { color: var(--m-danger); }
+
+.ce-find-action {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: var(--m-radius-sm);
+  background: none;
+  color: var(--m-text);
+  cursor: pointer;
+  font-size: 12px;
+  padding: 0;
+}
+
+.ce-find-action:hover:not(:disabled) { background: var(--m-surface-raised); }
+.ce-find-action:disabled { opacity: 0.4; cursor: default; }
+
+/* every match in the text; the current one is the selection */
+.CodeMirror .cm-ce-find-match {
+  background: rgba(234, 179, 8, 0.35);
+  border-radius: 2px;
+}
+
+.CodeMirror .ce-find-scrollbar {
+  background: rgba(234, 179, 8, 0.7);
+}
+
+/* the other occurrences of the selection or the word under the cursor (match-highlighter) */
+.CodeMirror .cm-matchhighlight {
+  background: rgba(125, 150, 200, 0.22);
+  border-radius: 2px;
+}
+
+/* the editor's go-to-line box (the dialog addon) */
+.CodeMirror-dialog { font-size: 12px; }
+.CodeMirror-dialog .ce-goto-label { color: var(--m-text-muted); }

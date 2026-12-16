@@ -1,0 +1,102 @@
+/* An assistant's panel (Claude Code's, Codex's): the header, the conversation, the cards of
+   what it does, the line while it works, the plan's bar. Diffs and approval buttons are in
+   assistant.css (.ce-diff*, .ce-proposal-*). */
+
+.ce-agent { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+/* the window's header row (styles.css: --ce-head-h) */
+.ce-agent-head {
+  display: flex; align-items: center; gap: var(--m-space-2); box-sizing: border-box;
+  min-height: var(--ce-head-h); padding: 0 var(--m-space-2) 0 var(--m-space-3);
+  border-bottom: 1px solid var(--m-border);
+}
+.ce-agent-head strong { white-space: nowrap; }
+.ce-agent-head .m-icon-button { width: var(--ce-head-button); min-width: var(--ce-head-button); min-height: var(--ce-head-button); }
+.ce-agent-model {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--m-text-muted); font-size: var(--m-font-size-xs); font-family: ui-monospace, monospace;
+}
+.ce-agent-list {
+  flex: 1; min-height: 0; overflow-y: auto; padding: var(--m-space-3);
+  display: flex; flex-direction: column; gap: var(--m-space-2);
+}
+.ce-agent-empty { color: var(--m-text-muted); display: flex; flex-direction: column; gap: var(--m-space-2); }
+.ce-agent-empty p { margin: 0; }
+.ce-agent-user {
+  align-self: flex-end; max-width: 85%; padding: var(--m-space-2) var(--m-space-3); white-space: pre-wrap;
+  background: var(--m-primary-soft); border-radius: var(--m-radius);
+}
+.ce-agent-user-context {
+  display: flex; flex-wrap: wrap; gap: var(--m-space-2); margin-top: var(--m-space-1);
+  color: var(--m-text-muted); font-size: var(--m-font-size-xs); white-space: normal;
+}
+.ce-agent-text { line-height: 1.5; overflow-wrap: anywhere; }
+
+/* a message's copy (and, for the user's, "use again"): on hover, at its top corner */
+.ce-agent-msg { position: relative; }
+.ce-agent-msg-actions {
+  position: absolute; top: -10px; right: 6px; z-index: 1; display: none; gap: 2px; padding: 1px;
+  background: var(--m-surface); border: 1px solid var(--m-border); border-radius: var(--m-radius-sm);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15); white-space: normal;
+}
+.ce-agent-msg:hover > .ce-agent-msg-actions, .ce-agent-msg:focus-within > .ce-agent-msg-actions { display: flex; }
+.ce-agent-msg-actions .m-icon-button { width: 26px; min-width: 26px; min-height: 26px; }
+
+/* find in the conversation (Find.js): the bar under the header, the matches lit */
+.ce-agent-find {
+  display: flex; align-items: center; gap: var(--m-space-1);
+  padding: var(--m-space-1) var(--m-space-2) var(--m-space-1) var(--m-space-3);
+  border-bottom: 1px solid var(--m-border);
+}
+.ce-agent-find .ce-search-input { flex: 1; }
+.ce-agent-find-count { flex: none; color: var(--m-text-muted); font-size: var(--m-font-size-xs); white-space: nowrap; }
+.ce-agent-find .m-icon-button { width: 28px; min-width: 28px; min-height: 28px; }
+/* a highlighter's yellow: reads in the light and the dark themes */
+::highlight(ce-find) { background-color: rgba(255, 211, 61, 0.35); }
+::highlight(ce-find-current) { background-color: #ffd33d; color: #1f1e1b; }
+.ce-agent-tool { border: 1px solid var(--m-border); border-radius: var(--m-radius-sm); background: var(--m-surface); }
+.ce-agent-tool.is-waiting { border-color: var(--m-warning); box-shadow: 0 0 0 1px var(--m-warning); }
+.ce-agent-tool-head {
+  display: flex; align-items: center; gap: var(--m-space-2); width: 100%; padding: 6px var(--m-space-2);
+  border: 0; background: none; color: var(--m-text); font: inherit; cursor: pointer; text-align: start;
+}
+.ce-agent-tool-name { font-weight: 600; font-size: var(--m-font-size-sm); }
+.ce-agent-tool-sum {
+  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--m-text-muted); font-family: ui-monospace, monospace; font-size: var(--m-font-size-xs);
+}
+.ce-agent-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--m-border); flex: none; }
+.ce-agent-dot.is-success { background: var(--m-success); }
+.ce-agent-dot.is-danger { background: var(--m-danger); }
+.ce-agent-dot.is-warning { background: var(--m-warning); }
+.ce-agent-result, .ce-agent-log {
+  margin: 0; padding: var(--m-space-2); max-height: 240px; overflow: auto; white-space: pre-wrap;
+  font-size: var(--m-font-size-xs); border-top: 1px solid var(--m-border); background: var(--m-surface-muted);
+}
+.ce-agent-result.is-error { color: var(--m-danger); }
+.ce-agent-note, .ce-agent-working { color: var(--m-text-muted); font-size: var(--m-font-size-sm); }
+.ce-agent-working { display: flex; align-items: center; gap: var(--m-space-2); }
+.ce-agent-working-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ce-agent-working-time { flex: none; font-variant-numeric: tabular-nums; }
+/* an Agent call: what the subagent is doing now, then its steps inside */
+.ce-agent-tool.is-agent { border-color: var(--m-primary-soft); }
+.ce-agent-steps-count { flex: none; color: var(--m-text-muted); font-size: var(--m-font-size-xs); }
+.ce-agent-live {
+  display: flex; align-items: center; gap: var(--m-space-2); padding: 0 var(--m-space-2) 6px 28px;
+  color: var(--m-text-muted); font-size: var(--m-font-size-xs);
+}
+.ce-agent-live-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, monospace; }
+.ce-agent-live-time { flex: none; font-variant-numeric: tabular-nums; }
+.ce-agent-steps { display: flex; flex-direction: column; gap: 4px; padding: 0 var(--m-space-2) var(--m-space-2) 20px; }
+.ce-agent-steps .ce-agent-tool-head { padding: 4px var(--m-space-2); }
+.ce-agent-plan { border: 1px solid var(--m-primary); border-radius: var(--m-radius-sm); padding: var(--m-space-2) var(--m-space-3); }
+.ce-agent-plan-head { font-weight: 600; color: var(--m-primary); margin-bottom: var(--m-space-1); }
+.ce-agent-planbar {
+  display: flex; flex-direction: column; gap: var(--m-space-1); padding: var(--m-space-2) var(--m-space-3);
+  border-top: 1px solid var(--m-border); background: var(--m-surface-muted); font-size: var(--m-font-size-sm);
+}
+.ce-agent-planbar-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--m-space-1); }
+.ce-agent-planbar-actions .m-button { min-height: 32px; padding-inline: var(--m-space-3); }
+.ce-agent-outside {
+  padding: var(--m-space-1) var(--m-space-2); color: var(--m-warning); font-size: var(--m-font-size-sm);
+  border-top: 1px solid var(--m-border); overflow-wrap: anywhere;
+}

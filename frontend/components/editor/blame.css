@@ -1,0 +1,21 @@
+/* Git blame (components/editor/blame.js): the authors' column before the line numbers. */
+
+.CodeMirror .ce-blame-gutter { width: 170px; }
+
+.ce-blame-line {
+  box-sizing: border-box;
+  width: 170px;
+  padding: 0 8px 0 6px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 11px;
+  color: var(--m-text-muted);
+  border-right: 1px solid var(--m-border);
+}
+.ce-blame-line.ce-blame-first { border-top: 1px solid rgba(128, 128, 128, 0.18); }
+.ce-blame-line.ce-blame-uncommitted { font-style: italic; }
+.ce-blame-line.is-link { cursor: pointer; }
+.ce-blame-line.is-link:hover { color: var(--m-primary); }
+
+.CodeMirror.ce-blame-stale .ce-blame-line { opacity: 0.45; }
