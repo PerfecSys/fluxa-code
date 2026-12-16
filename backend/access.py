@@ -7,7 +7,7 @@ editor itself is connected to it: the page shows a short code, the person approv
 vault with their own account (its password, its second factor), and that browser gets a
 session. The vault's password is never typed here, and the editor needs no accounts of its own.
 
-    GET  /api/access          {"served", "signedIn", "user", "vault", "pending"}
+    GET  /api/access          {"served", "signedIn", "user", "vault", "pending", "language"}
     POST /api/access/start    asks the vault; the code and its page to show
     POST /api/access/poll     pending | approved | denied | expired | refused
     POST /api/access/cancel   the browser gave up
@@ -38,10 +38,14 @@ a code, and signs in with them — the one account there is.
 
 The same page signs a person's own editor in to the server its assistants run on, when the
 machine's file names one ("assistants", remote.py): GET /api/access then says {"served": false,
-"remote": <the server>, "method", "vault", "signedIn", "pending"}, and the sign-in is that
+"remote": <the server>, "method", "vault", "signedIn", "pending", "language"}, and the sign-in is that
 server's — through its vault (start, poll, cancel: the server asks, for this editor) or by its
 password (login), as it says. "method" is null when the server didn't say: the page says it
 wasn't reached, and asks again.
+
+"language" is the one chosen in the editor's settings ("auto": the system's): the sign-in page
+comes before the page reads the settings, and showed the system's language — English on a
+Windows in English, beside the server's messages in the language chosen.
 """
 
 import base64
@@ -55,6 +59,7 @@ from typing import Any
 from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel
 
+import config_store
 import remote
 import vault
 from i18n import http_error
@@ -189,12 +194,16 @@ def state(request: Request):
     browser in. On a person's own machine: {"served": false}."""
     company = served()
     if company is None:
-        return remote.state()  # {"served": False} — or the server its assistants run on, and whether it's in
-    mine = session(request.headers.get("cookie", ""))
-    return {"served": True, "signedIn": mine is not None, "vault": (vault.managed() or {}).get("url", ""),
-            "method": "password" if company.get("password") else "vault",
-            "user": mine and {"name": mine["name"], "email": mine["email"]},
-            "pending": None if mine else _shown(_pending(request))}
+        now = remote.state()  # {"served": False} — or the server its assistants run on, and whether it's in
+        if "remote" not in now:
+            return now  # nothing to sign in to
+    else:
+        mine = session(request.headers.get("cookie", ""))
+        now = {"served": True, "signedIn": mine is not None, "vault": (vault.managed() or {}).get("url", ""),
+               "method": "password" if company.get("password") else "vault",
+               "user": mine and {"name": mine["name"], "email": mine["email"]},
+               "pending": None if mine else _shown(_pending(request))}
+    return {**now, "language": config_store.load_config()["language"]}
 
 
 class LoginBody(BaseModel):

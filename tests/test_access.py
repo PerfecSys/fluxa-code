@@ -104,13 +104,20 @@ def test_with_no_session_a_browser_gets_the_page_and_the_sign_in_alone(served):
     browser = served.browser()
     assert browser.get("/").json() == {"page": True}
     assert browser.get("/api/access").json() == {"served": True, "signedIn": False, "vault": URL, "method": "vault",
-                                                 "user": None, "pending": None}
+                                                 "user": None, "pending": None, "language": "auto"}
     refused = browser.get("/api/ping")
     assert refused.status_code == 401 and "cofre" in refused.json()["detail"]
     assert browser.get("/plugins/relatorios/index.js").status_code == 401  # not the editor's own code
     assert browser.get("/api/vault").status_code == 401
     assert not _talks(browser)
     assert browser.post("/api/mcp").json() == {"mcp": True}  # the assistants': it checks a token of its own
+
+
+def test_the_sign_in_is_told_the_language_chosen_in_the_editor(served):
+    """The sign-in page comes before the page reads the settings: it showed the system's language
+    (English on a Windows in English), beside the server's messages in the one chosen."""
+    config_store.save_config({"language": "en"})
+    assert served.browser().get("/api/access").json()["language"] == "en"
 
 
 def test_on_a_persons_own_machine_nothing_of_this_applies(served):
