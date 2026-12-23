@@ -818,11 +818,13 @@ def take_pairing(pairing: dict[str, Any]) -> tuple[str, dict[str, Any]]:
 
 def adopt(url: str, answer: dict[str, Any]) -> None:
     """The key the vault gave becomes this editor's; the one it had, if another, is signed out
-    there. Its policy is asked for at once — and a vault that says, with the key, that its
-    company left the governance off is taken at its word from this moment: with no policy yet,
-    the careful rules (UNKNOWN) are for a vault that governs."""
+    there, unless the vault says the new one already took its place. Its policy is asked for at
+    once — and a vault that says, with the key, that its company left the governance off is taken
+    at its word from this moment: with no policy yet, the careful rules (UNKNOWN) are for a vault
+    that governs."""
     old = _load()
-    if old.get("url") and old.get("token") and old["token"] != answer["token"]:
+    gone = old.get("url") == url and (old.get("editor") or {}).get("id") in (answer.get("replaced") or [])
+    if old.get("url") and old.get("token") and old["token"] != answer["token"] and not gone:
         sign_out(old["url"], old["token"])
     kept = {"url": url, "token": str(answer["token"]),
             "user": answer.get("user") or {}, "editor": answer.get("editor") or {}}

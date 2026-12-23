@@ -50,11 +50,14 @@ class Vault:
         # the company's servers, for the tickets: where each is for this person, and their keys
         self.servers, self.services = {}, {}  # {"assistants": address…}, {key: "assistants"…}
         self.tickets, self.ask_every_time, self.tickets_asked = {}, False, 0  # ticket → (service, address, person)
+        self.derived = {}  # the assistants' server's own key, one at a time: {id: key}
+        self.strangers = 0  # the requests with a key it doesn't know: failures in its history
         self.app = app = FastAPI()
 
         def key(request: Request) -> str:
             token = request.headers.get("x-vault-token", "")
             if token not in self.keys:
+                self.strangers += 1
                 raise HTTPException(401, "Token inválido. Conecte o editor de novo.")
             return token
 
@@ -105,10 +108,13 @@ class Vault:
             if spent is None or spent[:2] != (kind, body["address"]):
                 raise HTTPException(404, "This ticket is not valid.")
             new = f"sse-derived-{self.tickets_asked}"
+            replaced = list(self.derived)
+            self.keys.difference_update(self.derived.values())
+            self.derived = {100 + self.tickets_asked: new}
             self.keys.add(new)
             self.names.append(body.get("name"))
-            return {"status": "approved", "token": new, "user": spent[2],
-                    "editor": {"id": 8, "name": body.get("name"), "expires_at": "2026-12-27T12:00:00Z"}}
+            return {"status": "approved", "token": new, "user": spent[2], "replaced": replaced,
+                    "editor": {"id": 100 + self.tickets_asked, "name": body.get("name"), "expires_at": "2026-12-27T12:00:00Z"}}
 
         @app.get("/api/editor/me")
         def me(request: Request):

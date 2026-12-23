@@ -386,6 +386,22 @@ def test_a_ticket_gets_the_owner_in_with_no_code(tickets):
     assert "ssk-1" not in browser.get("/api/access").text
 
 
+def test_the_next_days_ticket_leaves_no_failure_in_the_vaults_history(tickets):
+    """The new key takes the place of yesterday's, already gone: signing that one out was a
+    refusal in the company's history, every day, of every person."""
+    assert _enter(tickets.browser(), tickets.ticket()) == "approved"
+    yesterdays = _key(tickets.tmp)
+    assert _enter(tickets.browser(), tickets.ticket()) == "approved"
+    assert _key(tickets.tmp) not in (None, yesterdays)
+    assert tickets.vault.strangers == 0
+    # A key that came from a sign-in with the code is still there: that one is signed out.
+    assert sign_in(tickets.browser(), tickets.vault) == "approved"
+    by_code = _key(tickets.tmp)
+    tickets.vault.derived = {}
+    assert _enter(tickets.browser(), tickets.ticket()) == "approved"
+    assert by_code not in tickets.vault.keys and tickets.vault.strangers == 0
+
+
 def test_a_ticket_that_is_spent_or_for_another_server_gets_nobody_in(tickets):
     browser, spent = tickets.browser(), tickets.ticket()
     assert _enter(browser, spent) == "approved"
