@@ -8,7 +8,8 @@ Then:
   asked), the way the server says one does: through the company's vault — a code the person
   approves there with their own account (start(), poll()) — or with a user and a password of the
   server's own (sign_in()). The session it gives stays in this process: closing the editor ends
-  it here;
+  it here. A server that takes the vault's tickets is entered by itself (_enter_by_ticket()): this
+  editor is already the person's at that vault, and they approve nothing again;
 - what the editor's page asks of an assistant's plugin (PLUGINS: /api/plugins/claude-code/…,
   /api/plugins/codex/…) goes to the server's same plugin (Proxy; one the server doesn't have is a
   404): the conversation, the approvals, the assistant's own sign-in — all of it there, where the
@@ -65,6 +66,7 @@ from websockets.sync.client import connect
 
 import company
 import hands
+import plugin_sources
 import plugins
 import vault
 from fastapi import HTTPException
@@ -89,6 +91,10 @@ _session: dict[str, Any] | None = None  # {"server", "cookie", "user"} — None:
 _lending = {"connected": False}
 _how: dict[str, Any] = {}  # how one signs in to the server, as it last said: {"server", "at", "method", "vault"}
 _signing: dict[str, Any] | None = None  # a sign-in through the vault under way: {"server", "client", "shown"}
+_entering = threading.Lock()  # one entering by itself at a time: the page's questions come together
+_tried: tuple[str, float] | None = None  # (the server, when) a ticket was last tried
+_left = False  # the person signed out of the server: in again only by their own hand
+AGAIN = 30  # seconds before another ticket is tried at the same server
 ASKED = 60  # seconds the server's word on how one signs in stands
 WINDOW = secrets.token_hex(8)  # this window — this process — to the server (the docstring)
 
@@ -108,27 +114,28 @@ def current() -> dict[str, Any] | None:
     return mine if mine and mine["server"] == server() else None
 
 
-def how(base: str) -> dict[str, str | None]:
+def how(base: str) -> dict[str, Any]:
     """How one signs in to the server — it says (its GET /api/access): through the company's
     vault, where the person approves a code with their account ("vault", and the vault's
     address), or with a user and a password of the server's own ("password"). None when it
     doesn't say — it wasn't reached, or what answered was something before it (a proxy with the
     server down, a network's own page): never a guess, since the form of a password at a server
-    with none makes a right password look wrong. That isn't kept: the next question asks again."""
+    with none makes a right password look wrong. That isn't kept: the next question asks again.
+    "ticket": whether it also takes the vault's (_enter_by_ticket())."""
     now = time.monotonic()
     with _lock:
         if _how.get("server") == base and now - _how["at"] < ASKED:
-            return {"method": _how["method"], "vault": _how["vault"]}
+            return {"method": _how["method"], "vault": _how["vault"], "ticket": _how["ticket"]}
     try:
         answer = httpx.get(f"{base}/api/access", timeout=10)
         said = answer.json()
     except (httpx.HTTPError, ValueError) as error:
         log.info("how one signs in to %s: %s", base, type(error).__name__)
-        return {"method": None, "vault": ""}
+        return {"method": None, "vault": "", "ticket": False}
     if answer.status_code != 200 or not isinstance(said, dict) or said.get("method") not in ("vault", "password"):
         log.info("how one signs in to %s: it didn't say (%s)", base, answer.status_code)
-        return {"method": None, "vault": ""}
-    found = {"method": said["method"], "vault": str(said.get("vault") or "")}
+        return {"method": None, "vault": "", "ticket": False}
+    found = {"method": said["method"], "vault": str(said.get("vault") or ""), "ticket": said.get("ticket") is True}
     with _lock:
         _how.update(server=base, at=now, **found)
     return found
@@ -138,27 +145,61 @@ def state() -> dict[str, Any]:
     """What the page needs before anything else (access.py: GET /api/access)."""
     company.look()
     waiting = {name: said for name, said in (("link", company.link()), ("offer", company.offer())) if said}
+    if not waiting and (list_ := plugin_sources.choose()):
+        waiting = {"choose": list_}
     base = server()
     if base is None or waiting:  # what the person decides first may change the server
         return {"served": False, **waiting}
+    said = how(base) if current() is None else None
+    if said and said["ticket"]:
+        _enter_by_ticket(base)
     mine = current()
+    said = said or how(base)
     with _lock:
         shown = _signing["shown"] if _signing and _signing["server"] == base else None
     # one the vault named, and not the machine's file: the person may go on without it
     optional = {"optional": True} if base == company.assistants() else {}
-    return {"served": False, "remote": base, **how(base), "signedIn": mine is not None, **optional,
+    return {"served": False, "remote": base, "method": said["method"], "vault": said["vault"], "signedIn": mine is not None, **optional,
             "user": mine and mine["user"], "hands": _lending["connected"], "pending": None if mine else shown}
+
+
+def _enter_by_ticket(base: str) -> None:
+    """Signs in to the server with a ticket of the vault this editor is connected to. Nothing is said
+    when it doesn't work: the page shows the sign-in there always was, with its code.
+
+    The ticket goes to `base` and nowhere else, and only when the vault made it for that very
+    address: one the person said yes to, or the machine's file names (server())."""
+    global _tried
+    with _entering:
+        now = time.monotonic()
+        with _lock:
+            waiting = _left or _signing is not None or (_tried and _tried[0] == base and now - _tried[1] < AGAIN)
+            if waiting or _session is not None and _session["server"] == base:
+                return
+            _tried = (base, now)
+        ticket = vault.ask_ticket("assistants", base)
+        if ticket is None:
+            return
+        try:
+            with httpx.Client(base_url=base, timeout=20) as client:  # redirects aren't followed
+                answer = client.post("/api/access/ticket", json={"ticket": ticket})
+                if answer.status_code == 200 and answer.json().get("status") == "approved":
+                    _enter(base, client, "")
+                else:
+                    log.info("%s didn't take the ticket (%s)", base, answer.status_code)
+        except (httpx.HTTPError, ValueError, AttributeError) as error:
+            log.info("the ticket at %s: %s", base, type(error).__name__)
 
 
 def _enter(base: str, client: httpx.Client, fallback: str) -> None:
     """The server took the sign-in: its session stays with this editor, and the hands go to it."""
-    global _session
+    global _session, _left
     who = client.get("/api/access").json().get("user") or {"name": fallback, "email": fallback}
     cookie = "; ".join(f"{name}={value}" for name, value in client.cookies.items())
     mine = {"server": base, "cookie": cookie, "user": who}
     _yes.clear()  # what an earlier session allowed ended with it
     with _lock:
-        _session = mine
+        _session, _left = mine, False
     threading.Thread(target=_lend, args=(mine,), name="hands", daemon=True).start()
 
 
@@ -259,10 +300,11 @@ def cancel() -> None:
 
 
 def sign_out() -> None:
-    global _session
+    global _session, _left
     cancel()
     with _lock:
         mine, _session = _session, None
+        _left = True
     _yes.clear()
     if mine:
         try:

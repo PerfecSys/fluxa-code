@@ -93,6 +93,7 @@ export default {
   "layout.extSourceLogin": "User",
   "layout.extSourcePassword": "Password",
   "layout.extSignIn": "Sign in",
+  "layout.extByVault": "Through the company's vault",
   "layout.extSignInAgain": "Sign in again",
   "layout.extSignInFailed": "Couldn't sign in to the source.",
   "layout.extSignedInAs": "as {name}",

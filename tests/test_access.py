@@ -62,6 +62,7 @@ def served(tmp_path, monkeypatch):
     monkeypatch.setattr(guard, "TOKEN", None)
     monkeypatch.setattr(access, "_sessions", {})
     monkeypatch.setattr(access, "_signins", {})
+    monkeypatch.setattr(access, "_fails", [])
     monkeypatch.setattr(access, "_watcher", SimpleNamespace(is_alive=lambda: True))  # no thread in the tests
     monkeypatch.setenv("CE_MANAGED", str(tmp_path / "managed.json"))
     vault._events.clear()
@@ -348,3 +349,98 @@ def test_the_machines_file_keeps_a_salted_hash_not_the_password():
     assert not access.password_matches("senha-da-anA", kept)
     assert not access.password_matches("senha-da-ana", "md5$1$x$y")
     assert kept != access.hash_password("senha-da-ana", iterations=1000)
+
+
+# --- with the vault's ticket, from the person's own editor ---------------------------------------
+
+@pytest.fixture
+def tickets(served):
+    """This server registered at the vault, at an address with the person's name at the end."""
+    served.machine(owner=ANA, url=f"{ADDRESS}/ana", serviceKey="ssk-1")
+    served.vault.services["ssk-1"] = "assistants"
+    served.vault.servers["assistants"] = f"{ADDRESS}/ana"
+    served.vault.keys.add("sse-notebook")
+
+    def ticket() -> str:
+        from fastapi.testclient import TestClient as Client
+        return Client(served.vault.app).post("/api/editor/ticket", json={"service": "assistants"},
+                                             headers={"X-Vault-Token": "sse-notebook"}).json()["ticket"]
+    served.ticket = ticket
+    return served
+
+
+def _enter(browser: TestClient, ticket: str) -> str:
+    answer = browser.post("/api/access/ticket", json={"ticket": ticket})
+    assert answer.status_code == 200, answer.text
+    return answer.json()["status"]
+
+
+def test_a_ticket_gets_the_owner_in_with_no_code(tickets):
+    browser = tickets.browser()
+    assert browser.get("/api/access").json()["ticket"] is True
+    assert _enter(browser, tickets.ticket()) == "approved"
+    state = browser.get("/api/access").json()
+    assert (state["signedIn"], state["user"]["email"]) == (True, ANA)
+    assert browser.get("/api/ping").json() == {"ok": True}
+    assert _key(tickets.tmp).startswith("sse-derived-")  # a key of this server's own, not the person's
+    assert "ssk-1" not in browser.get("/api/access").text
+
+
+def test_the_next_days_ticket_leaves_no_failure_in_the_vaults_history(tickets):
+    """The new key takes the place of yesterday's, already gone: signing that one out was a
+    refusal in the company's history, every day, of every person."""
+    assert _enter(tickets.browser(), tickets.ticket()) == "approved"
+    yesterdays = _key(tickets.tmp)
+    assert _enter(tickets.browser(), tickets.ticket()) == "approved"
+    assert _key(tickets.tmp) not in (None, yesterdays)
+    assert tickets.vault.strangers == 0
+    # A key that came from a sign-in with the code is still there: that one is signed out.
+    assert sign_in(tickets.browser(), tickets.vault) == "approved"
+    by_code = _key(tickets.tmp)
+    tickets.vault.derived = {}
+    assert _enter(tickets.browser(), tickets.ticket()) == "approved"
+    assert by_code not in tickets.vault.keys and tickets.vault.strangers == 0
+
+
+def test_a_ticket_that_is_spent_or_for_another_server_gets_nobody_in(tickets):
+    browser, spent = tickets.browser(), tickets.ticket()
+    assert _enter(browser, spent) == "approved"
+    other = tickets.browser()
+    assert _enter(other, spent) == "refused"
+    tickets.vault.servers["assistants"] = f"{ADDRESS}/bruno"
+    assert _enter(other, tickets.ticket()) == "refused"
+    assert _enter(other, "invented") == "refused"
+    assert other.get("/api/ping").status_code == 401
+
+
+def test_a_ticket_of_someone_else_is_refused_and_its_key_signed_out(tickets):
+    tickets.vault.person = {"name": "Bruno", "email": "bruno@example.com"}
+    browser = tickets.browser()
+    assert _enter(browser, tickets.ticket()) == "refused"
+    assert _key(tickets.tmp) is None
+    assert tickets.vault.keys == {"sse-notebook"}
+
+
+def test_the_key_disconnected_at_the_vault_ends_the_session_opened_by_a_ticket(tickets):
+    browser = tickets.browser()
+    assert _enter(browser, tickets.ticket()) == "approved"
+    tickets.vault.keys.clear()
+    access._check()
+    assert browser.get("/api/ping").status_code == 401
+
+
+def test_a_server_the_vault_doesnt_know_says_so_and_guessing_is_bounded(tickets):
+    browser = tickets.browser()
+    tickets.vault.services.clear()
+    assert browser.post("/api/access/ticket", json={"ticket": "x"}).status_code == 502
+    tickets.vault.services["ssk-1"] = "assistants"
+    assert [_enter(browser, "x") for _ in range(10)] == ["refused"] * 10
+    assert browser.post("/api/access/ticket", json={"ticket": "x"}).status_code == 429
+
+
+def test_without_a_key_of_its_own_a_server_takes_no_ticket(served, monkeypatch):
+    browser = served.browser()
+    assert "ticket" not in browser.get("/api/access").json()
+    assert browser.post("/api/access/ticket", json={"ticket": "x"}).status_code == 404
+    served.machine(owner="ana", password=access.hash_password("s", 1000), serviceKey="ssk-1")
+    assert browser.post("/api/access/ticket", json={"ticket": "x"}).status_code == 404

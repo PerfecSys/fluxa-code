@@ -106,6 +106,7 @@ export default {
   "cmd.closeGroup": "Fechar o grupo do editor",
   // Run file (F5)
   "cmd.runFile": "Executar o arquivo no terminal",
+  "app.newExtensions": "Extensão nova no Portal da empresa: {list}. Veja em Configurações → Extensões → Disponíveis.",
   "app.updateAvailable": "Saiu a versão {version} do editor. Veja na barra de status.",
   "cmd.nextTab": "Próxima aba",
   "cmd.prevTab": "Aba anterior",

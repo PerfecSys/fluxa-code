@@ -224,6 +224,20 @@
   overflow-wrap: anywhere;
 }
 
+/* what the person checks of the company's Portal (Company.js: ChooseGate) */
+.ce-company-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ce-company-list .ce-ext-desc {
+  margin-left: 28px;
+}
+
 .ce-access-skip {
   display: flex;
   flex-direction: column;

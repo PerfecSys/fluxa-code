@@ -99,6 +99,15 @@ ficam os servidores da empresa (`backend/company.py`):
 - **Quando o cofre indica outro servidor**, ou nenhum, o editor para os assistentes e pergunta de novo.
   *Agora não* deixa os assistentes nesta máquina até o editor ser aberto de novo. O sim vai embora com a
   conexão: ao conectar outra vez, ele pergunta outra vez.
+- **Uma aprovação para todos**: o código aprovado uma vez no cofre basta. Para cada servidor, o editor pede
+  ao cofre um bilhete, que vale um minuto, um uso e só aquele servidor. O servidor troca o bilhete no cofre
+  com uma chave dele, que o administrador cria lá. A chave do cofre nunca sai do editor. Se o servidor ou o
+  cofre é de antes dos bilhetes, ou se a empresa quer o código a cada abertura, a entrada é a de sempre.
+- **As extensões do Portal** (`backend/plugin_sources.py`): uma vez, o editor mostra as que a pessoa pode
+  ter, com as que o administrador do Portal recomenda já marcadas. Ela escolhe, e um botão abre o editor de
+  novo com elas (`backend/restart.py`). Uma que apareça lá depois vira um aviso: nada se instala sozinho. A
+  chave do Portal vale um dia, o editor a renova sozinho, e ela vai embora com a do cofre. Se a empresa não
+  deixa a pessoa instalar extensões, o editor diz isso no lugar da lista.
 - **O arquivo da máquina vem primeiro**: com um `managed.json` que define o cofre, um link para outro é
   recusado; com `"assistants"` nele (mesmo `""`), o que o cofre diz dos assistentes não vale.
 
@@ -121,6 +130,9 @@ máquina diz onde ele é servido:
   a aprovação de outra conta é recusada.
 - **A sessão dura enquanto o cofre aceitar a chave do editor** (e no máximo `sessionHours`): desligar o
   editor no cofre, desativar a conta ou trocar a senha dela derruba quem está dentro em até um minuto.
+- **O editor da própria pessoa entra com um bilhete** (*Os assistentes no servidor da empresa*, abaixo) quando
+  o arquivo tem `"serviceKey"` em `"server"`, a chave criada no cofre para este servidor. O `"url"` é então o
+  endereço inteiro desta pessoa, como está no cofre, com o caminho. Só este processo pode ler esse arquivo.
 - **O endereço público** é o do proxy reverso com HTTPS, que precisa repassar o `Host` e os WebSockets;
   o editor escuta em HTTP atrás dele (`uvicorn main:app --host 0.0.0.0`, de `backend/`).
 - **Os comandos dos assistentes** saem, por padrão, do mesmo usuário do editor, e alcançariam o que
@@ -142,8 +154,9 @@ ou o arquivo da máquina:
 {"vault": "https://cofre.suaempresa.com.br", "assistants": "https://assistentes.suaempresa.com.br"}
 ```
 
-- **A entrada**: quando o editor abre, a pessoa entra nesse servidor do jeito que ele diz — pelo cofre,
-  com um código que ela aprova lá, ou com usuário e senha do próprio servidor. A janela espera por
+- **A entrada**: quando o editor abre, ele entra sozinho nesse servidor, com um bilhete do cofre (*Ligar com
+  um clique*). Quando não há bilhete, a pessoa entra do jeito que o servidor diz — pelo cofre, com um
+  código que ela aprova lá, ou com usuário e senha do próprio servidor. A janela espera por
   isso; com o servidor fora do alcance, ela avisa e pergunta de novo. Quando é o cofre que indica o
   servidor, *Agora não* abre o editor com os assistentes nesta máquina. A sessão dura enquanto o editor
   estiver aberto.

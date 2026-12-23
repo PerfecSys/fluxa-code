@@ -81,13 +81,14 @@ function Extension({ ext, busy, onInstall }) {
 export function AvailableExtensions({ toast }) {
   const { t } = useI18n();
   const [sources, setSources] = useState(null); // GET /api/plugins/available
+  const [portalNote, setPortalNote] = useState(null); // why that Portal didn't take this editor by itself
   const [portal, setPortal] = useState(""); // the company's, by its vault's word, not signed in to yet
   const [adding, setAdding] = useState(null); // the sign-in form: { url } — a new source, or one again
   const [busy, setBusy] = useState(null);
   const [installed, setInstalled] = useState([]); // installed now: open the editor again to load them
 
   const load = () => call("/api/plugins/available", {}, t("layout.extAvailableFailed"))
-    .then((data) => { setPortal(data.portal ?? ""); setSources(data.sources); })
+    .then((data) => { setPortal(data.portal ?? ""); setPortalNote(data.portalNote ?? null); setSources(data.sources); })
     .catch((err) => { setSources([]); toast.error(err.message); });
   useEffect(() => { load(); }, []);
 
@@ -121,6 +122,7 @@ export function AvailableExtensions({ toast }) {
   const signedIn = () => { setAdding(null); load(); };
   return h("div", { className: "ce-ext" },
     installed.length > 0 && h("div", { className: "ce-ext-note" }, t("layout.extInstalledMany", { list: installed.join(", ") })),
+    portalNote && h(Alert, { variant: "warning" }, portalNote),
     sources.length === 0 && !adding && h("p", { className: "ce-ext-empty" }, t("layout.extNoSources")),
     sources.map((source) => h("section", { key: source.id, className: "ce-ext-source" },
       h("div", { className: "ce-ext-source-head" },
@@ -129,10 +131,12 @@ export function AvailableExtensions({ toast }) {
           h("div", { className: "ce-ext-desc" },
             source.url, source.user?.name && ` · ${t("layout.extSignedInAs", { name: source.user.name })}`),
         ),
-        h(Button, { variant: "text", onClick: signOut(source), disabled: !!busy }, t("layout.extSignOut")),
+        // the Portal by the vault's word comes and goes with it: there is no login to leave
+        source.byVault ? h("span", { className: "ce-ext-muted" }, t("layout.extByVault"))
+          : h(Button, { variant: "text", onClick: signOut(source), disabled: !!busy }, t("layout.extSignOut")),
       ),
       source.error && h(Alert, { variant: "warning" }, source.error,
-        h(Button, { variant: "text", onClick: () => setAdding({ url: source.url }) }, t("layout.extSignInAgain"))),
+        !source.byVault && h(Button, { variant: "text", onClick: () => setAdding({ url: source.url }) }, t("layout.extSignInAgain"))),
       !source.error && source.extensions.length === 0 && h("p", { className: "ce-ext-empty" }, t("layout.extSourceEmpty")),
       source.extensions.length > 0 && h("ul", { className: "ce-ext-list" },
         source.extensions.map((ext) => h(Extension, { key: ext.id, ext, busy, onInstall: install(source, ext) }))),

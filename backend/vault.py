@@ -18,6 +18,7 @@ config, in a file only the user reads (vault.json):
     GET  {url}/api/editor/skills   → {enabled, skills: [{name, description, version}]}
     GET  {url}/api/editor/skills/{name} → {name, description, version, body}
     GET  {url}/api/editor/setup    → {portal, assistants}: the company's servers (company.py)
+    POST {url}/api/editor/ticket   {service} → {ticket, audience}: to enter one of them (ask_ticket())
     POST {url}/api/editor/events   {events: [{at, assistant, tool, ok, blocked, facts}]}
     POST {url}/api/editor/logout
 
@@ -92,7 +93,8 @@ strictest of the two holds):
     "server": {"url": "https://code.company.com", "owner": "ana@company.com", "sessionHours": 12}
                                  an editor served to browsers at that address, where each one signs
                                  in through the vault (access.py) — and only the owner's account,
-                                 when the file names one
+                                 when the file names one. With a "serviceKey" (made at the vault), the
+                                 owner's own editor gets in with a ticket, and no code: redeem_ticket()
 
 That last one is the editor on a company's server instead of the person's machine: there the
 person has no way around it — the code, the way to the databases, the assistants and this
@@ -253,18 +255,22 @@ def _managed_path() -> Path:
 
 def _served(raw: Any) -> dict[str, Any] | None:
     """The file's "server" → where this editor is served to browsers: {"url" (its origin),
-    "host", "secure", "owner" (the one account that gets in, or None), "hours" (a session's),
+    "host", "address" (the whole of it: with several people's servers under one name, the path
+    says whose), "secure", "owner" (the one account that gets in, or None), "hours" (a session's),
+    "key" (this server's at the vault, to trade a ticket: redeem_ticket() — or None),
     "password" (access.py's hash of the owner's password — a browser signs in with it instead of
     through a vault — or None)}."""
     if not isinstance(raw, dict):
         return None
     try:
-        parts = urlsplit(clean_url(str(raw["url"])))
+        address = clean_url(str(raw["url"]))
+        parts = urlsplit(address)
         hours = max(1, min(int(raw.get("sessionHours") or 12), 24 * 30))
     except (KeyError, TypeError, ValueError, HTTPException):
         return None
-    owner, password = raw.get("owner"), raw.get("password")
+    owner, password, key = raw.get("owner"), raw.get("password"), raw.get("serviceKey")
     return {"url": f"{parts.scheme}://{parts.netloc}".lower(), "host": parts.netloc.lower(),
+            "address": address, "key": key.strip() if isinstance(key, str) and key.strip() else None,
             "secure": parts.scheme == "https", "hours": hours,
             "owner": owner.strip().lower() if isinstance(owner, str) and owner.strip() else None,
             "password": password if isinstance(password, str) and password else None}
@@ -812,11 +818,13 @@ def take_pairing(pairing: dict[str, Any]) -> tuple[str, dict[str, Any]]:
 
 def adopt(url: str, answer: dict[str, Any]) -> None:
     """The key the vault gave becomes this editor's; the one it had, if another, is signed out
-    there. Its policy is asked for at once — and a vault that says, with the key, that its
-    company left the governance off is taken at its word from this moment: with no policy yet,
-    the careful rules (UNKNOWN) are for a vault that governs."""
+    there, unless the vault says the new one already took its place. Its policy is asked for at
+    once — and a vault that says, with the key, that its company left the governance off is taken
+    at its word from this moment: with no policy yet, the careful rules (UNKNOWN) are for a vault
+    that governs."""
     old = _load()
-    if old.get("url") and old.get("token") and old["token"] != answer["token"]:
+    gone = old.get("url") == url and (old.get("editor") or {}).get("id") in (answer.get("replaced") or [])
+    if old.get("url") and old.get("token") and old["token"] != answer["token"] and not gone:
         sign_out(old["url"], old["token"])
     kept = {"url": url, "token": str(answer["token"]),
             "user": answer.get("user") or {}, "editor": answer.get("editor") or {}}
@@ -831,6 +839,53 @@ def sign_out(url: str, token: str) -> None:
         _call("POST", url, "/api/editor/logout", token)
     except VaultError:
         pass  # out of reach: the key is forgotten here anyway
+
+
+# --- the company's servers, with no other approval ------------------------------------------------
+
+def ask_ticket(service: Literal["portal", "assistants"], address: str) -> str | None:
+    """A ticket to enter one of the company's servers: one use, a minute, and only at the address the
+    vault has for this person — which has to be this very one, where the caller is going to send it.
+    None when there is none to have (a vault from before them, a company that wants the code each
+    time, no key for that server…): the way in is then the one there always was."""
+    data = _load()
+    url, token = data.get("url"), data.get("token")
+    if not (url and token):
+        return None
+    try:
+        res = _call("POST", url, "/api/editor/ticket", token, json={"service": service})
+        if res.status_code == 401:
+            _forget_key()
+        if res.status_code >= 400:
+            log.info("no ticket for %s: %s", service, res.status_code)
+            return None
+        answer = _json(res)
+    except VaultError as err:
+        log.warning("a ticket for %s: %s", service, err)
+        return None
+    ticket = answer.get("ticket") if isinstance(answer, dict) else None
+    if not isinstance(ticket, str) or not ticket or answer.get("audience") != address:
+        log.warning("the vault's ticket for %s is for another address: not used", service)
+        return None
+    return ticket
+
+
+def redeem_ticket(url: str, key: str, ticket: str, address: str) -> dict[str, Any] | None:
+    """The other end, at an editor served from the company's server: the ticket a person's editor
+    brought → what a pairing gives (take_pairing(): token, user, editor), for this server alone.
+    None: the vault doesn't take it. Raises HTTPException when the vault can't be asked."""
+    try:
+        res = _call("POST", url, "/api/editor/ticket/redeem", key,
+                    json={"ticket": ticket, "address": address, "name": _editor_name()})
+        if res.status_code == 404:
+            return None
+        if res.status_code >= 400:  # this server's key above all: whoever runs it reads the log
+            log.warning("the vault didn't take this server's key: %s", res.status_code)
+            raise VaultError(_detail(res) or t("vault.refused", status=res.status_code))
+        data = _json(res)
+    except VaultError as err:
+        raise HTTPException(502, str(err)) from None
+    return data if isinstance(data, dict) and data.get("token") else None
 
 
 def _not_served() -> None:

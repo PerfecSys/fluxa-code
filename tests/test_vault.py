@@ -47,11 +47,17 @@ class Vault:
         self.refuse_events = False
         self.verification_path = "/?pair={code}"
         self.person = {"name": "Ana", "email": "ana@example.com"}  # whose account approves the next request
+        # the company's servers, for the tickets: where each is for this person, and their keys
+        self.servers, self.services = {}, {}  # {"assistants": address…}, {key: "assistants"…}
+        self.tickets, self.ask_every_time, self.tickets_asked = {}, False, 0  # ticket → (service, address, person)
+        self.derived = {}  # the assistants' server's own key, one at a time: {id: key}
+        self.strangers = 0  # the requests with a key it doesn't know: failures in its history
         self.app = app = FastAPI()
 
         def key(request: Request) -> str:
             token = request.headers.get("x-vault-token", "")
             if token not in self.keys:
+                self.strangers += 1
                 raise HTTPException(401, "Token inválido. Conecte o editor de novo.")
             return token
 
@@ -80,6 +86,35 @@ class Vault:
             said = {} if self.governance is None else {"governance": self.governance}
             return {"status": "approved", "token": new, "user": dict(self.person), **said,
                     "editor": {"id": 7, "name": self.names[-1], "expires_at": "2026-12-27T12:00:00Z"}}
+
+        @app.post("/api/editor/ticket", status_code=201)
+        def ticket(body: dict, request: Request):
+            key(request)
+            self.tickets_asked += 1
+            if self.ask_every_time and body["service"] == "assistants":
+                raise HTTPException(403, "o código a cada abertura")
+            if not self.servers.get(body["service"]) or body["service"] not in self.services.values():
+                raise HTTPException(404, "There is no such server for this person.")
+            new = f"stk-{self.tickets_asked}"
+            self.tickets[new] = (body["service"], self.servers[body["service"]], dict(self.person))
+            return {"ticket": new, "audience": self.servers[body["service"]], "expires_in": 60}
+
+        @app.post("/api/editor/ticket/redeem")
+        def redeem(body: dict, request: Request):
+            kind = self.services.get(request.headers.get("x-vault-token", ""))
+            if kind is None:
+                raise HTTPException(401, "Invalid server key.")
+            spent = self.tickets.pop(body["ticket"], None)
+            if spent is None or spent[:2] != (kind, body["address"]):
+                raise HTTPException(404, "This ticket is not valid.")
+            new = f"sse-derived-{self.tickets_asked}"
+            replaced = list(self.derived)
+            self.keys.difference_update(self.derived.values())
+            self.derived = {100 + self.tickets_asked: new}
+            self.keys.add(new)
+            self.names.append(body.get("name"))
+            return {"status": "approved", "token": new, "user": spent[2], "replaced": replaced,
+                    "editor": {"id": 100 + self.tickets_asked, "name": body.get("name"), "expires_at": "2026-12-27T12:00:00Z"}}
 
         @app.get("/api/editor/me")
         def me(request: Request):
@@ -1019,3 +1054,22 @@ def test_a_long_list_of_skills_ends_where_the_editor_chooses_and_says_how_to_see
     vault.skills(refresh=True)
     assert "more didn't fit" not in mcp.tool(mcp.PREFIX + mcp.SKILL)["description"] + mcp._about()
     assert mcp._about().count("\n- ") == 3
+
+
+# --- a ticket for one of the company's servers ------------------------------------------------------
+
+def test_a_ticket_is_only_for_the_address_the_editor_is_going_to(editor, monkeypatch):
+    client, _, _ = editor
+    served = serve(monkeypatch, Vault({}))
+    assert vault.ask_ticket("assistants", "https://a.test/ana") is None  # connected to nobody
+    connect(client, served)
+    served.servers, served.services = {"assistants": "https://a.test/ana"}, {"ssk": "assistants"}
+    assert vault.ask_ticket("assistants", "https://a.test/ana") == "stk-1"
+    assert vault.ask_ticket("assistants", "https://evil.test/ana") is None
+    assert vault.ask_ticket("portal", "https://p.test") is None  # the person has none
+    served.ask_every_time = True
+    assert vault.ask_ticket("assistants", "https://a.test/ana") is None
+    assert vault.connected()  # none of it is a reason to disconnect
+    served.keys.clear()
+    assert vault.ask_ticket("assistants", "https://a.test/ana") is None
+    assert not vault.connected()  # the key itself was refused
