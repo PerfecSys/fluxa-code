@@ -7,16 +7,19 @@ import io
 import json
 import os
 import zipfile
+from types import SimpleNamespace
 
 import httpx
 import pytest
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import Response
+from fastapi.responses import RedirectResponse, Response
 from fastapi.testclient import TestClient
 
+import company
 import config_store
 import plugin_sources
 import plugins
+import vault
 import version
 
 URL = "http://portal.test/api/extensoes"
@@ -61,12 +64,29 @@ class Source:
             self.keys.discard(who(request))
             return {"ok": True}
 
+        # the vault's tickets this Portal takes — None: one from before them; a text: why it refuses the person
+        self.tickets, self.lasts, self.recommended = None, 24 * 3600, set()
+
+        @self.app.post("/api/extensoes/bilhete")
+        def ticket(body: dict):
+            if self.tickets is None:
+                raise HTTPException(404, "Not Found")
+            if isinstance(self.tickets, str):
+                raise HTTPException(409, self.tickets)
+            if body["ticket"] not in self.tickets:
+                raise HTTPException(403, "Bilhete recusado.")
+            self.tickets.discard(body["ticket"])
+            self.keys.add(f"day-{body['ticket']}")
+            return {"token": f"day-{body['ticket']}", "user": {"login": "ana", "name": "Ana"},
+                    "source": "Portal da Loja", "expiresIn": self.lasts}
+
         @self.app.get("/api/extensoes")
         def catalog(request: Request):
             who(request)
             out = {}
             for (pid, ver), m in self.manifests.items():
-                out.setdefault(pid, {"id": pid, "name": pid.title(), "description": "", "versions": []})["versions"].append({
+                out.setdefault(pid, {"id": pid, "name": pid.title(), "description": "", "versions": [],
+                                     **({"recommended": True} if pid in self.recommended else {})})["versions"].append({
                     "version": ver, "fluxaCode": m.get("fluxaCode", ""), "requires": m.get("requires", []),
                     "sha256": hashlib.sha256(self.zips[(pid, ver)]).hexdigest(), "size": len(self.zips[(pid, ver)])})
             return {"source": "Portal da Loja", "user": {"login": "ana"}, "extensions": list(out.values())}
@@ -244,3 +264,157 @@ def test_a_source_out_of_reach_says_so_and_the_others_still_list(editor, monkeyp
     monkeypatch.setattr(plugin_sources, "_client", lambda: httpx.Client(transport=httpx.MockTransport(refuse)))
     [listed] = client.get("/api/plugins/available").json()["sources"]
     assert listed["extensions"] == [] and listed["error"] == "Não deu para falar com http://portal.test/api/extensoes (ConnectError)."
+
+
+# --- the company's Portal, with the vault's ticket -------------------------------------------------
+
+PORTAL = "https://portal.test"
+
+
+@pytest.fixture
+def linked(editor, monkeypatch):
+    """The editor connected to a vault that names the Portal, and the person said yes to it."""
+    client, user, tmp = editor
+    monkeypatch.setenv("CE_MANAGED", str(tmp / "managed.json"))
+    for module, name in ((vault, "_managed_read"), (company, "_asked"), (company, "_skipped")):
+        monkeypatch.setattr(module, name, None)
+    monkeypatch.setattr(vault, "policy", lambda refresh=False: rules)
+    monkeypatch.setattr(plugin_sources, "_kept_out", {})
+    rules = {**vault.OPEN, "locked": False, "governed": False}
+    portal = serve(monkeypatch, Source(dict(SHOP)))
+    portal.tickets = set()
+    given = []
+
+    def ask(service: str, address: str) -> str | None:
+        assert (service, address) == ("portal", PORTAL)
+        given.append(f"t{len(given) + 1}")
+        if isinstance(portal.tickets, set):
+            portal.tickets.add(given[-1])
+        return given[-1]
+
+    def connect(token: str | None = "k", confirmed: str = PORTAL) -> None:
+        vault._save({"url": "https://cofre.test", "user": {"email": "ana@example.com"}, **({"token": token} if token else {}),
+                     "setup": {"portal": PORTAL, "assistants": ""}, "confirmed": {"portal": confirmed, "assistants": ""}})
+
+    monkeypatch.setattr(vault, "ask_ticket", ask)
+    connect()
+    return SimpleNamespace(client=client, user=user, tmp=tmp, portal=portal, given=given, connect=connect, rules=rules)
+
+
+def _listed(client) -> dict:
+    return client.get("/api/plugins/available").json()
+
+
+def test_the_portal_the_vault_names_needs_no_login(linked):
+    client = linked.client
+    data = _listed(client)
+    (source,) = data["sources"]
+    assert (source["url"], source["user"]["name"], source["byVault"]) == (f"{PORTAL}/api/extensoes", "Ana", True)
+    assert source["error"] is None and {e["id"] for e in source["extensions"]} >= {"bancos", "relatorios"}
+    assert data["portal"] == ""
+    assert client.post(f"/api/plugins/available/{source['id']}/relatorios").json()["installed"] == [
+        {"id": "bancos", "version": "1.1.0"}, {"id": "relatorios", "version": "1.0.0"}]
+    assert linked.given == ["t1"]  # a day's key: not one per question
+    assert "day-t1" not in client.get("/api/plugins/available").text + client.get("/api/plugins/sources").text
+
+
+def test_the_days_key_is_renewed_by_itself(linked):
+    linked.portal.lasts = 200  # about to end
+    _listed(linked.client)
+    _listed(linked.client)
+    assert linked.given == ["t1", "t2"]
+    linked.portal.lasts = 24 * 3600
+    _listed(linked.client)
+    linked.portal.keys.clear()  # the Portal no longer knows it
+    assert _listed(linked.client)["sources"][0]["error"] is None
+    assert linked.given == ["t1", "t2", "t3", "t4"]
+
+
+def test_what_came_by_ticket_goes_with_the_vaults_key(linked):
+    _listed(linked.client)
+    linked.connect(token=None)
+    assert linked.client.get("/api/plugins/sources").json()["sources"] == []
+    linked.connect(confirmed="")  # nor before the person said yes to that address
+    assert linked.client.get("/api/plugins/sources").json()["sources"] == []
+    assert linked.given == ["t1"]
+
+
+def test_a_portal_waiting_for_its_administrator_says_so(linked):
+    linked.portal.tickets = "Um administrador do Portal precisa confirmar a sua conta."
+    data = _listed(linked.client)
+    assert (data["sources"], data["portal"]) == ([], PORTAL)
+    assert "administrador" in data["portalNote"]
+    assert "administrador" in linked.client.get("/api/plugins/prepare").json()["note"]
+    assert linked.given == ["t1"]  # the page asks often; the Portal, only every so often
+
+
+def test_a_refused_ticket_is_tried_again_a_while_later(linked, monkeypatch):
+    linked.portal.tickets = "Um administrador do Portal precisa confirmar a sua conta."
+    _listed(linked.client)
+    linked.portal.tickets = set()  # confirmed
+    assert _listed(linked.client)["sources"] == []
+    monkeypatch.setitem(plugin_sources._kept_out, "until", 0)
+    assert _listed(linked.client)["sources"][0]["error"] is None
+    linked.portal.keys.clear()  # one that opened something keeps nobody waiting
+    assert _listed(linked.client)["sources"][0]["error"] is None
+
+
+def test_a_portal_from_before_the_tickets_keeps_its_login(linked):
+    linked.portal.tickets = None
+    data = _listed(linked.client)
+    assert (data["sources"], data["portal"], data["portalNote"]) == ([], PORTAL, None)
+    signed = linked.client.post("/api/plugins/sources", json={"url": PORTAL, "login": "ana", "password": "certa"})
+    if signed.status_code == 200:
+        linked.portal.tickets = set()
+        assert _listed(linked.client)["sources"][0]["byVault"] is False  # theirs, and it stays theirs
+
+
+def test_the_list_is_shown_once_with_the_recommended_ones_marked(linked):
+    client = linked.client
+    linked.portal.recommended = {"bancos"}
+    linked.rules["blocked_extensions"] = ["relatorios"]
+    assert plugin_sources.choose() == {"portal": PORTAL, "blocked": False}
+    found = {e["id"]: e["recommended"] for e in client.get("/api/plugins/prepare").json()["extensions"]}
+    assert found["bancos"] is True and found["formularios"] is False
+    assert "relatorios" not in found  # the policy keeps it off
+    assert "futura" not in found      # not for this editor
+    assert not list(linked.user.iterdir())  # looking installs nothing
+    client.post("/api/plugins/prepare")
+    assert plugin_sources.choose() is None
+    linked.connect(token="k2")  # connected again a month later: the same person, the same Portal
+    assert plugin_sources.choose() is None
+
+
+def test_with_installing_kept_from_the_person_there_is_no_list(linked):
+    linked.rules["install_blocked"] = True
+    assert plugin_sources.choose() == {"portal": PORTAL, "blocked": True}
+    assert linked.client.get("/api/plugins/prepare").json() == {"source": None, "extensions": [], "note": None}
+    assert linked.given == []
+
+
+def test_a_new_extension_in_the_portal_is_told_once_and_never_installed(linked):
+    client = linked.client
+    assert client.get("/api/plugins/news").json() == {"extensions": []}  # the first look: all of it is new
+    linked.portal.manifests[("mapas", "1.0.0")] = {"fluxaCode": ">=1.0"}
+    linked.portal.zips[("mapas", "1.0.0")] = zip_of("mapas", "1.0.0")
+    assert client.get("/api/plugins/news").json()["extensions"] == [{"id": "mapas", "name": "Mapas"}]
+    assert client.get("/api/plugins/news").json() == {"extensions": []}
+    assert not list(linked.user.iterdir())
+
+
+def test_a_ticket_doesnt_follow_the_portal_elsewhere(linked, monkeypatch):
+    followed = []
+    away = FastAPI()
+
+    @away.post("/api/extensoes/bilhete")
+    def moved():
+        return RedirectResponse("https://evil.test/take", 307)
+
+    @away.post("/take")
+    def take(body: dict):
+        followed.append(body)
+        return {"token": "x"}
+
+    monkeypatch.setattr(plugin_sources, "_client", lambda: TestClient(away))
+    assert _listed(linked.client)["sources"] == []
+    assert followed == []

@@ -113,6 +113,7 @@ MESSAGES = {
     "access.signIn": "Entre com a sua conta do cofre da empresa para usar este editor.",
     "access.notServed": "Este editor não é servido pelo navegador.",
     "access.tooMany": "Há pedidos de entrada demais em andamento. Tente de novo em alguns minutos.",
+    "restart.byHand": "Feche o editor e abra de novo para usar as extensões instaladas.",
     "company.noLink": "Não há link de cofre esperando.",
     "company.changed": "O cofre mudou os endereços enquanto você conferia. Veja os de agora.",
     "company.held": "O servidor dos assistentes mudou no cofre da empresa. Confira o endereço novo para continuar.",

@@ -116,6 +116,7 @@ import config_store  # noqa: E402
 import guard  # noqa: E402
 import i18n  # noqa: E402
 import plugins  # noqa: E402
+import restart  # noqa: E402
 import windows_shell  # noqa: E402
 from launch import launch_target  # noqa: E402
 from main import app  # noqa: E402  — backend/main.py
@@ -275,9 +276,11 @@ def _open_window(url: str) -> None:
         if _from_sources_on_windows():
             _own_taskbar_entry()
             window.events.shown += lambda: _quietly(_set_window_icons)
+        restart.close = window.destroy
         webview.start()
         return
     except Exception as error:
+        restart.close = None
         # not installed at all (the Linux package) is no failure: straight to the browser
         if not (isinstance(error, ModuleNotFoundError) and error.name == "webview"):
             import traceback
@@ -286,7 +289,7 @@ def _open_window(url: str) -> None:
     browser = _find_browser()
     if browser:
         profile = Path(tempfile.gettempdir()) / f"{IDENTITY['name']}-window-profile"
-        subprocess.run(
+        window = subprocess.Popen(
             [
                 browser,
                 f"--app={url}",
@@ -294,8 +297,9 @@ def _open_window(url: str) -> None:
                 "--no-first-run",
                 "--no-default-browser-check",
             ],
-            check=False,
         )
+        restart.close = window.terminate
+        window.wait()
         return
 
     # Last resort: regular browser tab; keep serving while it is open (routers/presence.py).
@@ -304,6 +308,20 @@ def _open_window(url: str) -> None:
     if not webbrowser.open(url):
         sys.exit("Não achei um navegador para abrir o editor: instale o Chrome, o Chromium ou o Firefox.")
     presence.wait_until_closed()
+
+
+def _start_again() -> None:
+    """The page asked for the editor to open again (backend/restart.py): the same program, on this
+    window's folder. Started once the window is gone — a browser still open on its profile would
+    take the new window and end at once."""
+    folder = config_store.load_config().get("workspaceRoot") or ""
+    program = [sys.executable] if getattr(sys, "frozen", False) else [sys.executable, str(Path(__file__).resolve())]
+    flags = {"creationflags": subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" \
+        else {"start_new_session": True}
+    subprocess.Popen(
+        [*program, *([folder] if folder else [])], close_fds=True,
+        # the exe unpacks itself for the new process, instead of using this one's folder, which goes with it
+        env={**os.environ, "PYINSTALLER_RESET_ENVIRONMENT": "1"}, **flags)
 
 
 def main() -> None:
@@ -338,6 +356,8 @@ def main() -> None:
     _open_window(guard.signed(f"{url}/?open={urllib.parse.quote(open_file)}" if open_file else f"{url}/"))
     # os._exit skips the server's lifespan: the processes the plugins started end here
     _quietly(plugins.shutdown)
+    if restart.wanted:
+        _quietly(_start_again)
     os._exit(0)  # window closed → drop the daemon server thread immediately
 
 

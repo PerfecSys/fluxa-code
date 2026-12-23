@@ -192,7 +192,8 @@ backend/           FastAPI: fs, search, git, exec, terminal (PTY/ConPTY), mcp (t
                    assistants), spell (checker), plugins (loads the extensions), version (the release check),
                    vault (the editor connected to the company's vault), guard (only the editor's window talks
                    to the server), access (signing in), remote and hands (the assistants on the company's
-                   server)
+                   server), company (where the company's servers are), plugin_sources (where extensions come
+                   from), restart (the button that opens the editor again)
 frontend/          FluxaWay (pure ESM, no bundler) + vendored assets (CodeMirror, xterm, JSHint,
                    Prettier, pt-BR dictionary); plugins.js receives what the extensions register
 tests/             the backend's tests; tests/e2e the editor in a browser (Playwright)

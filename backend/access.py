@@ -11,6 +11,7 @@ session. The vault's password is never typed here, and the editor needs no accou
     POST /api/access/start    asks the vault; the code and its page to show
     POST /api/access/poll     pending | approved | denied | expired | refused
     POST /api/access/cancel   the browser gave up
+    POST /api/access/ticket   a person's own editor, with the vault's ticket: in, and no code
     POST /api/access/logout   this browser's session ends
 
 A sign-in is a pairing (vault.ask_pairing): the key the vault gives becomes the editor's own —
@@ -21,6 +22,11 @@ One editor is one person's: their folder, their databases, their assistants. The
 names the owner ("owner": the account's e-mail) and only that account's approval gets a
 session; with no owner named, the first account to sign in is it, until the editor is
 disconnected. Another account's approval is refused, and its key signed out at once.
+
+The person whose own editor is already connected to the vault needs no second approval: that
+editor asks the vault for a ticket and brings it here (remote.py), and this server trades it at the
+vault with a key of its own (the machine's file: "serviceKey") for the same thing an approved code
+gives. GET /api/access says "ticket": true where there is such a key.
 
 A session stands while the editor is connected to the vault as that same person — and no
 longer than "sessionHours". So what ends the editor's key ends every session with it: the
@@ -195,12 +201,13 @@ def state(request: Request):
     company = served()
     if company is None:
         now = remote.state()  # {"served": False} — or the server its assistants run on, and whether it's in
-        if not {"remote", "link", "offer"} & now.keys():
+        if not {"remote", "link", "offer", "choose"} & now.keys():
             return now  # no screen before the editor's own
     else:
         mine = session(request.headers.get("cookie", ""))
         now = {"served": True, "signedIn": mine is not None, "vault": (vault.managed() or {}).get("url", ""),
                "method": "password" if company.get("password") else "vault",
+               **({"ticket": True} if _takes_tickets(company) else {}),
                "user": mine and {"name": mine["name"], "email": mine["email"]},
                "pending": None if mine else _shown(_pending(request))}
     return {**now, "language": config_store.load_config()["language"]}
@@ -211,7 +218,20 @@ class LoginBody(BaseModel):
     password: str
 
 
-_fails: list[float] = []  # the last wrong passwords: past a few a minute, everyone waits
+_fails: list[float] = []  # the last wrong passwords (or tickets): past a few a minute, everyone waits
+
+
+def _guessing() -> None:
+    now = time.monotonic()
+    with _lock:
+        _fails[:] = [at for at in _fails if now - at < 60]
+        if len(_fails) >= 10:
+            raise http_error(429, "access.tooMany")
+
+
+def _failed() -> None:
+    with _lock:
+        _fails.append(time.monotonic())
 
 
 def _open_session(response: Response, company: dict[str, Any], email: str, name: str) -> None:
@@ -235,14 +255,9 @@ def login(body: LoginBody, response: Response):
     company = _served_or_404()
     if not company.get("password") or not company["owner"]:
         raise http_error(404, "access.notServed")
-    now = time.monotonic()
-    with _lock:
-        _fails[:] = [at for at in _fails if now - at < 60]
-        if len(_fails) >= 10:
-            raise http_error(429, "access.tooMany")
+    _guessing()
     if body.user.strip().lower() != company["owner"] or not password_matches(body.password, company["password"]):
-        with _lock:
-            _fails.append(now)
+        _failed()
         time.sleep(1)  # each guess costs a second as well
         return {"status": "refused"}
     _open_session(response, company, company["owner"], company["owner"])
@@ -294,14 +309,43 @@ def poll(request: Request, response: Response):
     response.delete_cookie(SIGNIN, path="/")
     if status != "approved":
         return {"status": status}
+    return {"status": "approved" if _let_in(response, company, signin["url"], answer) else "refused"}
+
+
+def _let_in(response: Response, company: dict[str, Any], url: str, answer: dict[str, Any]) -> bool:
+    """The vault said who it is and gave a key: this editor's owner is in; anyone else's key is
+    signed out there and nothing is kept."""
     user = answer.get("user") if isinstance(answer.get("user"), dict) else {}
     email = str(user.get("email") or "").strip().lower()
     owner = company["owner"] or _person()
     if not email or (owner and email != owner):
-        vault.sign_out(signin["url"], str(answer["token"]))  # not this editor's person: nothing is kept
-        return {"status": "refused"}
-    vault.adopt(signin["url"], answer)
+        vault.sign_out(url, str(answer["token"]))
+        return False
+    vault.adopt(url, answer)
     _open_session(response, company, email, str(user.get("name") or email))
+    return True
+
+
+def _takes_tickets(company: dict[str, Any]) -> bool:
+    return bool(company.get("key") and not company.get("password") and (vault.managed() or {}).get("url"))
+
+
+class TicketBody(BaseModel):
+    ticket: str
+
+
+@router.post("/ticket")
+def ticket(body: TicketBody, response: Response):
+    """The owner's own editor, with a ticket the vault gave it for this server (remote.py)."""
+    company = _served_or_404()
+    if not _takes_tickets(company):
+        raise http_error(404, "access.notServed")
+    _guessing()
+    url = vault.managed()["url"]
+    answer = vault.redeem_ticket(url, company["key"], body.ticket, company["address"])
+    if answer is None or not _let_in(response, company, url, answer):
+        _failed()
+        return {"status": "refused"}
     return {"status": "approved"}
 
 

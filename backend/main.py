@@ -12,6 +12,7 @@ import i18n
 import plugin_sources
 import plugins
 import remote
+import restart
 import vault
 from routers import config, exec, fs, git, mcp, presence, spell, terminal
 
@@ -46,6 +47,7 @@ app.include_router(plugins.router, prefix="/api")
 app.include_router(plugin_sources.router, prefix="/api")  # Extensions → Available
 app.include_router(vault.router, prefix="/api")  # the company's vault: this editor connected to it
 app.include_router(company.router, prefix="/api")  # the link that opened this window, and the servers the vault names
+app.include_router(restart.router, prefix="/api")  # the window closes and the editor opens again
 app.include_router(access.router, prefix="/api")  # an editor served to browsers: each one signs in
 
 # The plugins' files (/plugins/<id>/) and backends (/api/plugins/<id>/).

@@ -5,7 +5,7 @@ import { TopBar } from "./components/layout/TopBar.js";
 import { SettingsDialog } from "./components/layout/SettingsDialog.js";
 import { VaultGate, VAULT_EVENT } from "./components/layout/VaultSettings.js";
 import { AccessSignIn, signedOutMeans } from "./components/layout/Access.js";
-import { LinkGate, ServersGate, OFFER_EVENT } from "./components/layout/Company.js";
+import { ChooseGate, LinkGate, ServersGate, OFFER_EVENT } from "./components/layout/Company.js";
 import { FileTree } from "./components/files/FileTree.js";
 import { SearchPanel } from "./components/search/SearchPanel.js";
 import { GitPanel } from "./components/git/GitPanel.js";
@@ -28,6 +28,7 @@ import { QuickOpen } from "./components/common/QuickOpen.js";
 import { markdownWords } from "./components/common/words.js";
 import { contributions, editorFor, emit, loadPlugins, mayClose, setServices, showsCustomEditor, text } from "./plugins.js";
 import { i18n, applyLanguage, t } from "./i18n.js";
+import { localized } from "./components/layout/localized.js";
 import { chordOf, resolveBindings, keyLabel } from "./keybindings.js";
 import { keepStorage } from "./storage.js";
 import { stayInTouch } from "./presence.js";
@@ -235,6 +236,13 @@ function App() {
           }
         } catch { /* no network, no news */ }
       }
+      // an extension that showed up in the company's Portal: told, never installed by itself
+      try {
+        const { extensions } = await (await fetch("/api/plugins/news")).json();
+        if (extensions?.length) {
+          toast.info(t("app.newExtensions", { list: extensions.map((e) => localized(e.name, i18n.locale)).join(", ") }));
+        }
+      } catch { /* the Portal is out of reach: the next start asks again */ }
     })();
   }, []);
 
@@ -1719,9 +1727,11 @@ const access = await fetch("/api/access").then((r) => r.json()).catch(() => ({ s
 const alone = (screen) => { // the window is that screen, until it is answered
   applyLanguage(access.language ?? "auto"); // the one chosen in the settings, which the page hasn't read yet
   render(() => I18n.provide(useLocale(i18n), screen), document.getElementById("app"));
+  if (!access.served) stayInTouch(); // a screen may wait minutes for the person: the page is open
 };
 if (access.link) alone(() => h(LinkGate, { link: access.link })); // opened by a link: the vault's address in it
 else if (access.offer) alone(() => h(ServersGate, { offer: access.offer })); // the servers that vault names
+else if (access.choose) alone(() => h(ChooseGate, { choose: access.choose })); // what the person wants of its Portal
 else if ((access.served || access.remote) && !access.signedIn) { // or: its assistants run on a server to sign in to
   alone(() => h(AccessSignIn, { access }));
 } else {

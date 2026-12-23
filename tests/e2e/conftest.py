@@ -174,6 +174,9 @@ class Vault:
         self.sources = ["default"]
         self.setup = {"portal": "", "assistants": ""}  # the servers it names for this person
         self.person = {"name": "Ana Souza", "email": "ana@example.com"}  # whose account approves
+        self.registered = set()  # the servers with a key here ("portal", "assistants"): they trade tickets
+        self.tickets = {}  # a ticket not used yet → the address it is for
+        self.ask_every_time = False
         self.app = app = FastAPI()
 
         @app.post("/api/editor/pair", status_code=201)
@@ -223,6 +226,19 @@ class Vault:
             if request.headers.get("x-vault-token") not in self.keys:
                 raise HTTPException(401, "Token inválido. Conecte o editor de novo.")
             return dict(self.setup)
+
+        @app.post("/api/editor/ticket", status_code=201)
+        def ticket(body: dict, request: Request):
+            if request.headers.get("x-vault-token") not in self.keys:
+                raise HTTPException(401, "Token inválido. Conecte o editor de novo.")
+            address = self.setup[body["service"]]
+            if not address or body["service"] not in self.registered:
+                raise HTTPException(404, "There is no such server for this person.")
+            if self.ask_every_time and body["service"] == "assistants":
+                raise HTTPException(403, "Your company asks for the code each time the editor opens.")
+            new = f"stk_{secrets.token_hex(4)}"
+            self.tickets[new] = address
+            return {"ticket": new, "audience": address, "expires_in": 60}
 
         @app.post("/api/editor/logout", status_code=204)
         def logout(request: Request):

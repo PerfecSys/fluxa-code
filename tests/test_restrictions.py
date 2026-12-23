@@ -137,9 +137,11 @@ def test_the_machines_file_fixes_the_one_folder_the_editor_opens(editor):
 def test_the_machines_file_says_where_the_editor_is_served(editor):
     editor.machine(server={"url": "https://Code.Empresa.test/", "owner": " Ana@Example.com ", "sessionHours": 8})
     assert vault.managed()["server"] == {"url": "https://code.empresa.test", "host": "code.empresa.test",
+                                         "address": "https://Code.Empresa.test", "key": None,
                                          "secure": True, "owner": "ana@example.com", "hours": 8, "password": None}
     editor.machine(server={"url": "http://10.0.0.5:8123"})
     assert vault.managed()["server"] == {"url": "http://10.0.0.5:8123", "host": "10.0.0.5:8123", "secure": False,
+                                         "address": "http://10.0.0.5:8123", "key": None,
                                          "owner": None, "hours": 12, "password": None}
     for wrong in ({"url": "code.empresa.test"}, {}, "https://code.empresa.test", {"url": "https://x", "sessionHours": "muitas"}):
         editor.machine(server=wrong)

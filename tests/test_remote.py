@@ -9,6 +9,7 @@ import queue
 import socket
 import threading
 import time
+from types import SimpleNamespace
 
 import pytest
 import uvicorn
@@ -39,6 +40,7 @@ class Company:
         self.events: list[dict] = []     # what the conversation a1's stream says
         self.waiting: set[str] = set()   # its requests still waiting for an answer
         self.calls = 0
+        self.tickets: set[str] | None = None  # the vault's it takes; None: a server from before them
         self.says: Response | None = None  # GET /api/access answers this instead: what stands before the server does
         app = self.app
 
@@ -66,7 +68,19 @@ class Company:
             inside_ = "fluxa-session=s1" in request.headers.get("cookie", "")
             return {"served": True, "signedIn": inside_, "vault": self.vault,
                     "method": "vault" if self.vault else "password",
+                    **({"ticket": True} if self.tickets is not None else {}),
                     "user": {"name": "Ana", "email": "ana"} if inside_ else None}
+
+        @app.post("/api/access/ticket")
+        def ticket(body: dict, response: Response):
+            self.seen.append(("ticket", body["ticket"]))
+            if self.tickets is None:
+                raise HTTPException(404, "Not Found")
+            if body["ticket"] not in self.tickets:
+                return {"status": "refused"}
+            self.tickets.discard(body["ticket"])
+            response.set_cookie("fluxa-session", "s1")
+            return {"status": "approved"}
 
         @app.post("/api/access/start")
         def start(response: Response):
@@ -233,6 +247,8 @@ def editor(tmp_path, monkeypatch, company):
     monkeypatch.setattr(remote, "_session", None)
     monkeypatch.setattr(remote, "_signing", None)
     monkeypatch.setattr(remote, "_how", {})
+    monkeypatch.setattr(remote, "_tried", None)
+    monkeypatch.setattr(remote, "_left", False)
     monkeypatch.setattr(remote, "LOOK", 0.05)
     installed = tmp_path / "extensoes"  # this machine's Claude Code extension: its panel, the server's assistant
     (installed / "claude-code").mkdir(parents=True)
@@ -843,3 +859,85 @@ def test_not_now_runs_them_here(vaults, company):
     servers._skipped = "k"
     assert client.get("/api/access").json()["served"] is False and "remote" not in client.get("/api/access").json()
     assert client.get("/api/plugins/claude-code/available").json() == {"where": "here"}
+
+
+# --- in by itself, with the vault's ticket --------------------------------------------------------
+
+@pytest.fixture
+def ticketed(vaults, company, monkeypatch):
+    """The server takes tickets; the vault gives "t1", "t2"… for `audience`."""
+    client, _, names = vaults
+    company.vault, company.tickets = "https://cofre.test", set()
+    said = SimpleNamespace(audience=company.url, asked=0, gives=True)
+
+    def ask(service: str, address: str) -> str | None:
+        assert service == "assistants"
+        said.asked += 1
+        if not said.gives or said.audience != address:  # vault.ask_ticket()'s own check (test_vault.py)
+            return None
+        company.tickets.add(f"t{said.asked}")
+        return f"t{said.asked}"
+
+    monkeypatch.setattr(vault, "ask_ticket", ask)
+    return client, company, said, names
+
+
+def test_the_editor_enters_by_itself_with_a_ticket(ticketed):
+    client, company, said, _ = ticketed
+    state = client.get("/api/access").json()
+    assert (state["remote"], state["signedIn"], state["user"]["name"]) == (company.url, True, "Ana")
+    assert company.connected.wait(10)  # and the hands go with it
+    assert client.get("/api/plugins/claude-code/available").json()["where"] == "there"
+    client.get("/api/access")
+    assert said.asked == 1  # once
+
+
+def test_with_no_ticket_the_code_is_asked_for_and_nothing_loops(ticketed):
+    client, company, said, _ = ticketed
+    said.gives = False
+    for _ in range(3):
+        state = client.get("/api/access").json()
+        assert (state["signedIn"], state["method"]) == (False, "vault")
+    assert said.asked == 1
+    assert client.post("/api/access/start").json()["userCode"]
+    remote._tried = None
+    client.get("/api/access")
+    assert said.asked == 1  # nor while a code is waiting
+
+
+def test_a_server_that_refuses_the_ticket_leaves_the_code(ticketed, monkeypatch):
+    client, company, said, _ = ticketed
+    monkeypatch.setattr(vault, "ask_ticket", lambda service, address: "of another person")
+    assert client.get("/api/access").json()["signedIn"] is False
+    assert ("ticket", "of another person") in company.seen
+
+
+def test_a_server_from_before_the_tickets_is_never_sent_one(ticketed):
+    client, company, said, _ = ticketed
+    company.tickets = None
+    assert client.get("/api/access").json()["signedIn"] is False
+    assert said.asked == 0 and not [s for s in company.seen if s[0] == "ticket"]
+
+
+def test_who_signed_out_isnt_put_back_in(ticketed):
+    client, company, said, _ = ticketed
+    assert client.get("/api/access").json()["signedIn"] is True
+    client.post("/api/access/logout")
+    remote._tried = None
+    assert client.get("/api/access").json()["signedIn"] is False
+    assert said.asked == 1
+
+
+def test_a_session_that_ended_there_comes_back_by_itself(ticketed):
+    client, company, said, _ = ticketed
+    assert client.get("/api/access").json()["signedIn"] is True
+    remote._forget(remote.current())  # the server took it away: its key ended, it started again
+    remote._tried = None
+    assert client.get("/api/access").json()["signedIn"] is True
+
+
+def test_no_ticket_goes_to_a_server_that_waits_for_the_persons_yes(ticketed):
+    client, company, said, names = ticketed
+    names(company.url, confirmed="https://outro.test/ana")
+    assert "offer" in client.get("/api/access").json()
+    assert said.asked == 0

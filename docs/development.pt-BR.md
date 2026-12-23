@@ -185,7 +185,9 @@ uma — então abra `http://127.0.0.1:8123/?token=<CE_TOKEN>`; as outras duas ch
 backend/           FastAPI: fs, busca, git, exec, terminal (PTY/ConPTY), mcp (as ferramentas das extensões para
                    os assistentes), spell (corretor), plugins (carrega as extensões), version (a release nova),
                    vault (o editor ligado ao cofre da empresa), guard (só a janela do editor fala com o servidor),
-                   access (a entrada), remote e hands (os assistentes no servidor da empresa)
+                   access (a entrada), remote e hands (os assistentes no servidor da empresa), company (onde
+                   ficam os servidores da empresa), plugin_sources (de onde vêm as extensões), restart (o botão
+                   que abre o editor de novo)
 frontend/          FluxaWay (ESM puro, sem bundler) + assets vendorizados (CodeMirror, xterm, JSHint,
                    Prettier, dicionário pt-BR); plugins.js recebe o que as extensões registram
 tests/             os testes do backend; tests/e2e o editor num navegador (Playwright)

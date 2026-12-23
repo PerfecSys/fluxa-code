@@ -100,6 +100,16 @@ the company's servers are (`backend/company.py`):
 - **When the vault names another server**, or none, the editor stops the assistants and asks again. *Not
   now* leaves the assistants on this machine until the editor opens again. The yes goes with the
   connection: connecting again asks again.
+- **One approval for all of them**: the code approved at the vault once is enough. For each of its servers
+  the editor asks the vault for a ticket — good for a minute, for one use and for that server alone — and
+  the server trades it at the vault with a key of its own, which the administrator makes there. The vault's
+  key never leaves the editor. Where a server or the vault is from before the tickets, or the company wants
+  the code each time the editor opens, the sign-in is the one there always was.
+- **The Portal's extensions** (`backend/plugin_sources.py`): once, the editor shows the ones this person may
+  have, with those the Portal's administrator recommends already checked; the person picks, and one button
+  starts the editor again with them (`backend/restart.py`). One that shows up there later becomes a notice:
+  nothing installs itself. The Portal's key lasts a day and the editor renews it alone; it goes with the
+  vault's. Where the company keeps the person from installing extensions, the editor says so instead of the list.
 - **The machine's file comes first**: with a `managed.json` that names the vault, a link to another one is
   refused; with `"assistants"` in it (even `""`), the vault's word on them is not used.
 
@@ -123,6 +133,9 @@ says where it is served:
 - **A session stands while the vault takes the editor's key** (and no longer than `sessionHours`):
   disconnecting the editor at the vault, disabling the account or changing its password puts out whoever
   is in within a minute.
+- **A person's own editor comes in with a ticket** (*The assistants on the company's server*, below) when the
+  file has `"serviceKey"` in `"server"`, the key made for this server at the vault; `"url"` is then this
+  person's whole address, as the vault has it, path and all. Only this process may read that file.
 - **The public address** is the reverse proxy's, with HTTPS; it must pass the `Host` and the WebSockets
   on. The editor listens in HTTP behind it (`uvicorn main:app --host 0.0.0.0`, from `backend/`).
 - **The assistants' commands** come, by default, from the same user as the editor, and would reach
@@ -144,8 +157,9 @@ the machine's file does:
 {"vault": "https://vault.yourcompany.com", "assistants": "https://assistants.yourcompany.com"}
 ```
 
-- **Signing in**: when the editor opens, the person signs in to that server as it says — through the
-  vault, with a code they approve there, or with a user and password of the server's own. The window
+- **Signing in**: when the editor opens, it enters that server by itself with a ticket of the vault's
+  (*Linked with one click*). Where there is none to have, the person signs in as the server says — through
+  the vault, with a code they approve there, or with a user and password of the server's own. The window
   waits for it; with the server out of reach it says so and asks again. Where it is the vault that names the
   server, *Not now* opens the editor with the assistants on this machine. The session lasts while the
   editor is open.
