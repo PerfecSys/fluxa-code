@@ -19,8 +19,9 @@ async function call(path) {
 const RETRY = 5000; // ms between the page's own questions to a server that didn't answer
 
 // From here on, a call of the editor answered "sign in" (401) may mean this browser's session
-// ended — it ran out, or the vault no longer takes the editor's key: `then` runs, once. The
-// editor is asked first, since an extension answers 401 for reasons of its own.
+// ended — it ran out, or the vault no longer takes the editor's key —, or that the vault names
+// another server for the assistants (access.offer: Company.js): `then` runs, once. The editor is
+// asked first, since an extension answers 401 for reasons of its own.
 export function signedOutMeans(then) {
   const plain = window.fetch.bind(window);
   let asking = false;
@@ -30,7 +31,9 @@ export function signedOutMeans(then) {
     if (res.status === 401 && !asking && !told) {
       asking = true;
       plain("/api/access").then((r) => r.json())
-        .then((access) => { if ((access.served || access.remote) && !access.signedIn) { told = true; then(); } })
+        .then((access) => {
+          if (access.offer || ((access.served || access.remote) && !access.signedIn)) { told = true; then(access); }
+        })
         .catch(() => {})
         .finally(() => { asking = false; });
     }
@@ -38,10 +41,21 @@ export function signedOutMeans(then) {
   };
 }
 
+// The way on without the assistants' server, where the vault named it and not the machine's file
+// (backend/company.py): a server that is down, or one the person can't get in to, doesn't keep
+// them out of their own editor. Until it opens again, the assistants run on this machine.
+function NotNow() {
+  const { t } = useI18n();
+  const skip = () => fetch("/api/company/skip", { method: "POST" }).finally(() => location.reload());
+  return h("div", { className: "ce-access-skip" },
+    h(Button, { variant: "text", onClick: skip }, t("company.skip")),
+    h("p", { className: "ce-settings-hint" }, t("company.skipAbout")));
+}
+
 // `remote`: the server this machine's assistants run on (backend/remote.py) — the editor is the
 // person's own, on their machine, and what it signs in to is that server.
 // `otherWay`: the server no longer signs in this way — it is asked how it does.
-function PasswordSignIn({ remote, said, otherWay }) {
+function PasswordSignIn({ remote, optional, said, otherWay }) {
   const { t } = useI18n();
   const [user, setUser] = useState("");
   const [password, setPassword] = useState("");
@@ -82,6 +96,7 @@ function PasswordSignIn({ remote, said, otherWay }) {
       h("div", { className: "ce-ext-actions" },
         h(Button, { variant: "contained", onClick: enter, disabled: busy || !user || !password },
           busy ? h(Spinner, { size: "sm" }) : h("i", { className: "bi bi-box-arrow-in-right" }), ` ${t("access.signIn")}`)),
+      optional && h(NotNow, null),
     ),
   );
 }
@@ -94,20 +109,20 @@ export function AccessSignIn({ access: first }) {
   const again = async (why = null) => {
     const now = await fetch("/api/access").then((r) => r.json()).catch(() => null);
     if (!now) return false; // the editor itself didn't answer: the screen stays
-    if (now.signedIn || !(now.served || now.remote)) { location.reload(); return true; }
+    if (now.signedIn || now.link || now.offer || !(now.served || now.remote)) { location.reload(); return true; }
     if (now.method === access.method) return false;
     setNow({ access: now, said: why });
     return true;
   };
 
-  if (access.remote && !access.method) return h(SilentServer, { server: access.remote, again });
-  if (access.method === "password") return h(PasswordSignIn, { remote: access.remote, said, otherWay: again });
+  if (access.remote && !access.method) return h(SilentServer, { server: access.remote, optional: access.optional, again });
+  if (access.method === "password") return h(PasswordSignIn, { remote: access.remote, optional: access.optional, said, otherWay: again });
   return h(VaultSignIn, { access, said, otherWay: again });
 }
 
 // The server didn't say how one signs in to it — the network, the VPN, the server itself: the
 // page asks again by itself, and when the person says so.
-function SilentServer({ server, again }) {
+function SilentServer({ server, optional, again }) {
   const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   const asking = useRef(null); // one question at a time: the person's joins the page's own
@@ -134,6 +149,7 @@ function SilentServer({ server, again }) {
       h("div", { className: "ce-ext-actions" },
         h(Button, { variant: "contained", onClick: tryAgain, disabled: busy },
           busy ? h(Spinner, { size: "sm" }) : h("i", { className: "bi bi-arrow-clockwise" }), ` ${t("access.tryAgain")}`)),
+      optional && h(NotNow, null),
     ),
   );
 }
@@ -203,6 +219,7 @@ function VaultSignIn({ access, said, otherWay }) {
         : h("div", { className: "ce-ext-actions" },
           h(Button, { variant: "contained", onClick: start, disabled: busy },
             busy ? h(Spinner, { size: "sm" }) : h("i", { className: "bi bi-box-arrow-in-right" }), ` ${t("access.signIn")}`)),
+      access.optional && h(NotNow, null),
     ),
   );
 }

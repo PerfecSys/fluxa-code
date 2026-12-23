@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 import access
+import company
 import guard
 import i18n
 import plugin_sources
@@ -44,6 +45,7 @@ app.include_router(presence.router, prefix="/api")  # the pages open, for a plai
 app.include_router(plugins.router, prefix="/api")
 app.include_router(plugin_sources.router, prefix="/api")  # Extensions → Available
 app.include_router(vault.router, prefix="/api")  # the company's vault: this editor connected to it
+app.include_router(company.router, prefix="/api")  # the link that opened this window, and the servers the vault names
 app.include_router(access.router, prefix="/api")  # an editor served to browsers: each one signs in
 
 # The plugins' files (/plugins/<id>/) and backends (/api/plugins/<id>/).

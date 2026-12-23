@@ -1,6 +1,8 @@
 """The assistants on the company's server, this editor on the person's machine.
 
-The machine's file names the server ("assistants": its address — vault.managed()). Then:
+The machine's file names the server ("assistants": its address — vault.managed()) — or, where the
+file doesn't say, the company's vault does, and the person said yes to that address (company.py).
+Then:
 
 - the person signs in to it when the editor opens (access.py shows how; here, the server is
   asked), the way the server says one does: through the company's vault — a code the person
@@ -61,6 +63,7 @@ import httpx
 from websockets.exceptions import WebSocketException
 from websockets.sync.client import connect
 
+import company
 import hands
 import plugins
 import vault
@@ -92,13 +95,14 @@ WINDOW = secrets.token_hex(8)  # this window — this process — to the server 
 
 def server() -> str | None:
     """The address of the server the assistants run on — None when this machine's editor runs
-    its own (no machine's file, or one that doesn't name a server), or is itself such a server."""
-    company = vault.managed() or {}
-    return None if company.get("server") else company.get("assistants") or None
+    its own (nobody names a server, or the person didn't say yes to the one the vault names), or
+    is itself such a server."""
+    machine = vault.managed() or {}
+    return None if machine.get("server") else machine.get("assistants") or company.assistants() or None
 
 
 def current() -> dict[str, Any] | None:
-    """The session at the server, while it is the one the machine's file names."""
+    """The session at the server, while it is still the one named (server())."""
     with _lock:
         mine = _session
     return mine if mine and mine["server"] == server() else None
@@ -132,13 +136,17 @@ def how(base: str) -> dict[str, str | None]:
 
 def state() -> dict[str, Any]:
     """What the page needs before anything else (access.py: GET /api/access)."""
+    company.look()
+    waiting = {name: said for name, said in (("link", company.link()), ("offer", company.offer())) if said}
     base = server()
-    if base is None:
-        return {"served": False}
+    if base is None or waiting:  # what the person decides first may change the server
+        return {"served": False, **waiting}
     mine = current()
     with _lock:
         shown = _signing["shown"] if _signing and _signing["server"] == base else None
-    return {"served": False, "remote": base, **how(base), "signedIn": mine is not None,
+    # one the vault named, and not the machine's file: the person may go on without it
+    optional = {"optional": True} if base == company.assistants() else {}
+    return {"served": False, "remote": base, **how(base), "signedIn": mine is not None, **optional,
             "user": mine and mine["user"], "hands": _lending["connected"], "pending": None if mine else shown}
 
 
@@ -433,6 +441,7 @@ def _lend(mine: dict[str, Any]) -> None:
     address = mine["server"].replace("http", "ws", 1) + HANDS
     wait = 1.0
     while current() is mine:
+        company.look_beside()  # the vault may name another server: this one is no longer current()
         root = _folder() if _wanted(mine) else None
         if root is None:
             time.sleep(LOOK)
@@ -484,6 +493,7 @@ def _serve(socket, mine: dict[str, Any], root) -> None:
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=4, thread_name_prefix="hands") as pool:
         while current() is mine and _folder() == root and _wanted(mine):
+            company.look_beside()
             try:
                 message = socket.recv(timeout=LOOK)
             except TimeoutError:
@@ -549,7 +559,10 @@ class Proxy:
         self.app = app
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] != "http" or not _there(scope["path"]) or server() is None:
+        if scope["type"] != "http" or not _there(scope["path"]):
+            return await self.app(scope, receive, send)
+        named = server() is not None
+        if not named and not company.held():  # they run here
             return await self.app(scope, receive, send)
         plugin, conversation, asked = _call(scope["path"])
         if not conversation and asked == "settings":  # the plugin's own settings: this editor's, kept here
@@ -557,6 +570,8 @@ class Proxy:
         # switched off here: nothing goes to the server (in a thread: the policy may ask the vault)
         if (off := await asyncio.to_thread(_off, plugin)) is not None:
             return await _say(send, 403, t(off))
+        if not named:  # the page asks the person (app.js, on a 401)
+            return await _say(send, 401, t("company.held"))
         mine = current()
         if mine is None:
             return await _say(send, 401, t("access.signIn"))

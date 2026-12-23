@@ -17,6 +17,7 @@ config, in a file only the user reads (vault.json):
     GET  {url}/api/editor/policy   → {enabled, rules: {…}, sources: […], version}
     GET  {url}/api/editor/skills   → {enabled, skills: [{name, description, version}]}
     GET  {url}/api/editor/skills/{name} → {name, description, version, body}
+    GET  {url}/api/editor/setup    → {portal, assistants}: the company's servers (company.py)
     POST {url}/api/editor/events   {events: [{at, assistant, tool, ok, blocked, facts}]}
     POST {url}/api/editor/logout
 
@@ -306,6 +307,17 @@ def managed() -> dict[str, Any] | None:
                  "policy": _rules(data["policy"]) if not url and isinstance(data.get("policy"), dict) else None}
     _managed_read = (stamp, found)
     return found
+
+
+def managed_says(key: str) -> bool:
+    """Whether the machine's file has this entry at all — "" included: an administrator who wrote
+    "assistants": "" chose that they run here, and one who left it out said nothing of it."""
+    if managed() is None:
+        return False
+    try:
+        return key in json.loads(_managed_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError):
+        return True  # it is there and can't be read now: nothing takes its place
 
 
 def fixed_workspace() -> str | None:
@@ -833,10 +845,15 @@ def pair(body: PairBody):
     """Asks the vault to connect this editor: a short code to show here, and its page in the
     system's browser, where the person signs in and approves. The code that turns into the key
     (device_code) stays in this process."""
+    company = managed()
+    return begin(company["url"] if company else clean_url(body.url))  # the machine's vault, when it has one
+
+
+def begin(url: str) -> dict[str, Any]:
+    """pair(), for an address already settled (a link's too: company.py)."""
     global _pairing
     _not_served()
-    company = managed()
-    pairing = ask_pairing(company["url"] if company else clean_url(body.url))  # the machine's vault, when it has one
+    pairing = ask_pairing(url)
     with _lock:
         _pairing = pairing
     opened = True

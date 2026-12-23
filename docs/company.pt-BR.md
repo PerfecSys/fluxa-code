@@ -83,6 +83,25 @@ O que isso governa é o caminho pelo editor. Quem tem a senha de um banco fora d
 assistente direto no terminal ou usa um editor sem esse arquivo continua podendo — o cofre tira a senha
 da máquina, dá à IA uma conta dela e registra o uso; não vigia o computador.
 
+### Ligar com um clique
+
+Nenhum arquivo precisa ser copiado para as máquinas. A página *Instalar no meu computador* do cofre tem um
+botão que abre o editor por um link, `fluxa-code://ligar?cofre=<endereço do cofre>`, e o cofre diz onde
+ficam os servidores da empresa (`backend/company.py`):
+
+- **O link só leva o endereço do cofre**, e qualquer site pode fazer um igual: o editor mostra o endereço
+  e pergunta antes de qualquer coisa. Com o sim, a conexão segue como em *Configurações → Cofre*, com o
+  código e a senha. Um editor já ligado a outro cofre mostra os dois endereços. O link precisa de uma
+  versão mais nova que a 1.0.0; para as outras, a página dá o endereço para copiar.
+- **Os servidores** vêm do cofre (`GET /api/editor/setup`): o Portal, de onde vêm as extensões, e o
+  servidor em que os assistentes da pessoa rodam (abaixo). Esse servidor lê os arquivos da pasta aberta,
+  por isso o editor mostra o endereço e só o usa depois do sim. Só valem endereços `https://`.
+- **Quando o cofre indica outro servidor**, ou nenhum, o editor para os assistentes e pergunta de novo.
+  *Agora não* deixa os assistentes nesta máquina até o editor ser aberto de novo. O sim vai embora com a
+  conexão: ao conectar outra vez, ele pergunta outra vez.
+- **O arquivo da máquina vem primeiro**: com um `managed.json` que define o cofre, um link para outro é
+  recusado; com `"assistants"` nele (mesmo `""`), o que o cofre diz dos assistentes não vale.
+
 ### O editor no servidor da empresa
 
 Para que as regras deixem de ser um padrão e passem a ser o único caminho, o editor sai da máquina da
@@ -116,7 +135,8 @@ A imagem Docker pronta (editor, extensões, Claude Code e Codex) está no Fluxa 
 ### Os assistentes no servidor da empresa
 
 O caminho inverso: o editor fica na máquina da pessoa, com o projeto, e só os assistentes de IA rodam
-no servidor da empresa (`backend/remote.py`). O arquivo da máquina diz qual é o servidor:
+no servidor da empresa (`backend/remote.py`). Quem diz qual é o servidor é o cofre (*Ligar com um clique*)
+ou o arquivo da máquina:
 
 ```json
 {"vault": "https://cofre.suaempresa.com.br", "assistants": "https://assistentes.suaempresa.com.br"}
@@ -124,7 +144,8 @@ no servidor da empresa (`backend/remote.py`). O arquivo da máquina diz qual é 
 
 - **A entrada**: quando o editor abre, a pessoa entra nesse servidor do jeito que ele diz — pelo cofre,
   com um código que ela aprova lá, ou com usuário e senha do próprio servidor. A janela espera por
-  isso; com o servidor fora do alcance, ela avisa e pergunta de novo. A sessão dura enquanto o editor
+  isso; com o servidor fora do alcance, ela avisa e pergunta de novo. Quando é o cofre que indica o
+  servidor, *Agora não* abre o editor com os assistentes nesta máquina. A sessão dura enquanto o editor
   estiver aberto.
 - **A conversa** com o Claude Code — as mensagens, as licenças, o login do próprio
   assistente — acontece lá, sob a conferência de cada mensagem pela empresa. Nada do assistente é

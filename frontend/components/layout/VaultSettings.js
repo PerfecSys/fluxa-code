@@ -62,6 +62,23 @@ function Skills({ skills }) {
   );
 }
 
+// The company's servers this editor uses, by its vault's word and the person's yes
+// (backend/company.py) — nothing where there is none.
+function Servers() {
+  const { t } = useI18n();
+  const [servers, setServers] = useState(null);
+  useEffect(() => {
+    call("/api/company", {}, "").then(setServers).catch(() => {});
+  }, []);
+  if (!servers?.portal && !servers?.assistants) return null;
+  return h("section", { className: "ce-vault-servers" },
+    h("h3", { className: "ce-settings-group-title" }, t("company.serversTitle")),
+    h("ul", { className: "ce-vault-rules" },
+      servers.portal && h("li", null, `${t("company.portal")}: ${servers.portal}`),
+      servers.assistants && h("li", null, `${t("company.assistants")}: ${servers.assistants}`)),
+  );
+}
+
 // The whole window, while the machine asks for a vault and nobody connected (app.js): the
 // connection alone. Connected, the editor opens again — with the extensions the policy lets.
 export function VaultGate({ toast }) {
@@ -75,6 +92,53 @@ export function VaultGate({ toast }) {
     h("div", { className: "ce-vault-gate-box" },
       h("h1", { className: "ce-vault-gate-title" }, h("i", { className: "bi bi-shield-lock" }), ` ${t("settings.vault.gateTitle")}`),
       h(VaultSettings, { toast }),
+    ),
+  );
+}
+
+// While a request to connect is under way ({ userCode, verificationUrl, interval, opened }), asks
+// whether the person decided — every `interval` seconds. decided(answer) gets the answer that
+// ends it: { status: "approved" | "none" | "denied" | "expired", … }.
+export function usePairing(pairing, decided) {
+  const { t } = useI18n();
+  useEffect(() => {
+    if (!pairing) return undefined;
+    let alive = true;
+    let timer = null;
+    const ask = async () => {
+      try {
+        const answer = await call("/api/vault/pair/poll", { method: "POST" }, t("settings.vault.failed"));
+        if (!alive) return;
+        if (answer.status === "pending") timer = setTimeout(ask, pairing.interval * 1000);
+        else decided(answer);
+      } catch {
+        if (alive) timer = setTimeout(ask, pairing.interval * 1000); // the vault may come back
+      }
+    };
+    timer = setTimeout(ask, pairing.interval * 1000);
+    return () => { alive = false; clearTimeout(timer); };
+  }, [pairing?.userCode]);
+}
+
+// The code to check at the vault, while the person decides there.
+export function PairingCode({ pairing, onCancel, onError }) {
+  const { t } = useI18n();
+  const openAgain = () => call("/api/vault/open", { method: "POST" }, t("settings.vault.failed"))
+    .catch((err) => onError(err.message));
+  return h("div", { className: "ce-vault-pairing", role: "status" },
+    h("div", { className: "ce-vault-code-label" }, t("settings.vault.codeTitle")),
+    h("code", { className: "ce-vault-code" }, pairing.userCode),
+    h("p", { className: "ce-settings-hint" },
+      t(pairing.opened === false ? "settings.vault.codeHelpManual" : "settings.vault.codeHelp")),
+    // no browser the server could call (an editor served on the web, a machine with no opener):
+    // the address is a link — this window's own way out to the vault's page
+    pairing.opened === false && h("a", { className: "ce-vault-url", href: pairing.verificationUrl,
+      target: "_blank", rel: "noopener noreferrer" }, pairing.verificationUrl),
+    h("div", { className: "ce-vault-waiting" }, h(Spinner, { size: "sm" }), t("settings.vault.waiting")),
+    h("div", { className: "ce-ext-actions" },
+      h(Button, { variant: "tonal", onClick: openAgain },
+        h("i", { className: "bi bi-box-arrow-up-right" }), ` ${t("settings.vault.openAgain")}`),
+      h(Button, { variant: "text", onClick: onCancel }, t("settings.vault.cancel")),
     ),
   );
 }
@@ -104,38 +168,19 @@ export function VaultSettings({ toast }) {
     return () => { alive = false; };
   }, []);
 
-  // While a request is under way, ask whether the person decided — every `interval` seconds.
   const pairing = state?.pairing ?? null;
-  useEffect(() => {
-    if (!pairing) return undefined;
-    let alive = true;
-    let timer = null;
-    const ask = async () => {
-      try {
-        const answer = await call("/api/vault/pair/poll", { method: "POST" }, t("settings.vault.failed"));
-        if (!alive) return;
-        if (answer.status === "pending") {
-          timer = setTimeout(ask, pairing.interval * 1000);
-          return;
-        }
-        const { status, ...rest } = answer;
-        if (status === "approved" || status === "none") {
-          setState({ ...rest, pairing: null });
-          if (rest.connected) {
-            toast.success(t("settings.vault.connected"));
-            changed();
-          }
-        } else {
-          setState((was) => ({ ...was, pairing: null }));
-          setNote(t(status === "denied" ? "settings.vault.denied" : "settings.vault.expired"));
-        }
-      } catch (err) {
-        if (alive) timer = setTimeout(ask, pairing.interval * 1000); // the vault may come back
+  usePairing(pairing, ({ status, ...rest }) => {
+    if (status === "approved" || status === "none") {
+      setState({ ...rest, pairing: null });
+      if (rest.connected) {
+        toast.success(t("settings.vault.connected"));
+        changed();
       }
-    };
-    timer = setTimeout(ask, pairing.interval * 1000);
-    return () => { alive = false; clearTimeout(timer); };
-  }, [pairing?.userCode]);
+    } else {
+      setState((was) => ({ ...was, pairing: null }));
+      setNote(t(status === "denied" ? "settings.vault.denied" : "settings.vault.expired"));
+    }
+  });
 
   const connect = async (e) => {
     e.preventDefault();
@@ -154,9 +199,6 @@ export function VaultSettings({ toast }) {
   const cancel = () => call("/api/vault/pair", { method: "DELETE" }, t("settings.vault.failed"))
     .catch(() => null)
     .then(() => setState((was) => ({ ...was, pairing: null })));
-
-  const openAgain = () => call("/api/vault/open", { method: "POST" }, t("settings.vault.failed"))
-    .catch((err) => toast.error(err.message));
 
   const disconnect = async () => {
     setBusy(true);
@@ -202,24 +244,10 @@ export function VaultSettings({ toast }) {
         : h(Button, { variant: "text", onClick: disconnect, disabled: busy }, t("settings.vault.disconnect")),
     ),
     served && h("p", { className: "ce-settings-hint" }, t("settings.vault.served")),
+    state.connected && !served && h(Servers, null),
     state.connected && ruled && h(Policy, { policy: state.policy, managed: state.managed }),
     state.connected && state.skills?.length > 0 && h(Skills, { skills: state.skills }),
-    !state.connected && pairing && h("div", { className: "ce-vault-pairing", role: "status" },
-      h("div", { className: "ce-vault-code-label" }, t("settings.vault.codeTitle")),
-      h("code", { className: "ce-vault-code" }, pairing.userCode),
-      h("p", { className: "ce-settings-hint" },
-        t(pairing.opened === false ? "settings.vault.codeHelpManual" : "settings.vault.codeHelp")),
-      // no browser the server could call (an editor served on the web, a machine with no opener):
-      // the address is a link — this window's own way out to the vault's page
-      pairing.opened === false && h("a", { className: "ce-vault-url", href: pairing.verificationUrl,
-        target: "_blank", rel: "noopener noreferrer" }, pairing.verificationUrl),
-      h("div", { className: "ce-vault-waiting" }, h(Spinner, { size: "sm" }), t("settings.vault.waiting")),
-      h("div", { className: "ce-ext-actions" },
-        h(Button, { variant: "tonal", onClick: openAgain },
-          h("i", { className: "bi bi-box-arrow-up-right" }), ` ${t("settings.vault.openAgain")}`),
-        h(Button, { variant: "text", onClick: cancel }, t("settings.vault.cancel")),
-      ),
-    ),
+    !state.connected && pairing && h(PairingCode, { pairing, onCancel: cancel, onError: toast.error }),
     !state.connected && !pairing && h("form", { className: "ce-ext-signin", onSubmit: connect },
       note && h(Alert, { variant: "warning" }, note),
       // the machine's administrator set the vault (backend/vault.py's managed()): it isn't typed

@@ -10,9 +10,14 @@ cfx.cmd for PowerShell and cmd, and cfx, a POSIX script for WSL (which appends t
 Windows PATH to its own and sees C: files as executable) and Git Bash. Each turns the
 path into a Windows one (a WSL folder → \\\\wsl.localhost\\<distro>\\…) and starts the exe
 with it, without waiting.
+
+The link: fluxa-code://… in a browser opens the editor (company.py), by a key of its own under
+HKEY_CURRENT_USER too. The installer sets it, whatever its two boxes say, and the uninstaller
+takes it out. A test build has a scheme of its own (fluxa-code-teste).
 """
 
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -27,6 +32,7 @@ TITLE = os.environ.get("CE_APP_TITLE", "Fluxa Code")
 LABEL = f"Abrir com o {TITLE}"
 VERB = os.environ.get("CE_APP_NAME", "FluxaCode")
 COMMAND = os.environ.get("CE_APP_COMMAND", "cfx")
+SCHEME = re.sub(r"(?<=[a-z])(?=[A-Z])", "-", VERB).lower()  # FluxaCode → fluxa-code
 # key under HKCU\Software\Classes → argument Explorer hands to the exe
 TARGETS = {
     r"Directory\shell": "%V",
@@ -88,12 +94,55 @@ def refresh() -> None:
     exe = _exe()
     if not exe:
         return
-    for registered, fix in ((_registered_exe, register), (_command_exe, register_command)):
+    for registered, fix in ((_registered_exe, register), (_command_exe, register_command), (_link_exe, register_link)):
         try:
             target = registered()
             if target and target != exe and not Path(target).exists():
                 fix()
         except Exception:  # noqa: BLE001 — the editor opens without it
+            pass
+
+
+# ── fluxa-code://… ──
+
+LINK_KEY = rf"Software\Classes\{SCHEME}"
+
+
+def _link_exe() -> str | None:
+    """The exe the link starts: `"<exe>" "%1"`."""
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, LINK_KEY + r"\shell\open\command") as key:
+            command = winreg.QueryValueEx(key, "")[0]
+    except OSError:
+        return None
+    return command.split('"')[1] if command.startswith('"') else command
+
+
+def link_status() -> dict:
+    exe = _exe()
+    if not exe:
+        return {"supported": False, "enabled": False}
+    registered = _link_exe()
+    return {"supported": True, "enabled": registered is not None, "current": registered == exe}
+
+
+def register_link() -> None:
+    exe = _exe()
+    for sub, name, value in (
+        ("", "", f"URL:{TITLE}"),
+        ("", "URL Protocol", ""),  # what makes the key a link's
+        (r"\DefaultIcon", "", f'"{exe}",0'),
+        (r"\shell\open\command", "", f'"{exe}" "%1"'),
+    ):
+        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, LINK_KEY + sub) as key:
+            winreg.SetValueEx(key, name, 0, winreg.REG_SZ, value)
+
+
+def unregister_link() -> None:
+    for sub in (r"\shell\open\command", r"\shell\open", r"\shell", r"\DefaultIcon", ""):
+        try:
+            winreg.DeleteKey(winreg.HKEY_CURRENT_USER, LINK_KEY + sub)
+        except FileNotFoundError:
             pass
 
 

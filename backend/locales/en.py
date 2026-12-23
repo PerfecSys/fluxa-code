@@ -112,6 +112,9 @@ MESSAGES = {
     "access.signIn": "Sign in with your account of the company's vault to use this editor.",
     "access.notServed": "This editor isn't served to browsers.",
     "access.tooMany": "Too many sign-ins under way. Try again in a few minutes.",
+    "company.noLink": "There is no vault link waiting.",
+    "company.changed": "The vault changed the addresses while you were checking them. See the new ones.",
+    "company.held": "The assistants' server changed in the company's vault. Check the new address to go on.",
     "remote.unreachable": "Couldn't reach the assistants' server ({server}).",
     "remote.otherWay": "The assistants' server ({server}) changed how one signs in. Sign in as this screen now shows.",
 

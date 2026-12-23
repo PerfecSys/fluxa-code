@@ -18,6 +18,7 @@ from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 import access
+import company as servers  # the fixture `company` is the company's server
 import config_store
 import guard
 import plugins
@@ -788,3 +789,57 @@ def test_codex_on_here_keeps_the_hands_only_where_the_server_has_it(editor, code
     time.sleep(0.5)  # several looks
     assert client.get("/api/access").json()["hands"] is there
     assert not company.connected.is_set()
+
+
+@pytest.fixture
+def vaults(editor, company, tmp_path, monkeypatch):
+    """The same editor with no machine's file: its vault names the server, and the person said yes."""
+    client, machine, project = editor
+    machine.unlink()
+    monkeypatch.setattr(vault, "_managed_read", None)
+    for name in ("_link", "_asked", "_skipped"):
+        monkeypatch.setattr(servers, name, None)
+    monkeypatch.setattr(servers, "_ask_beside", lambda data: None)  # the vault is not there to ask
+    monkeypatch.setattr(vault, "policy", lambda refresh=False: {**vault.OPEN, "locked": False, "governed": False})
+
+    def names(address: str, confirmed: str | None = None) -> None:
+        monkeypatch.setattr(servers, "_asked", (time.monotonic(), "k"))  # asked a moment ago
+        vault._save({"url": "https://cofre.test", "token": "k", "setup": {"portal": "", "assistants": address},
+                     "confirmed": {"portal": "", "assistants": address if confirmed is None else confirmed}})
+
+    names(company.url)
+    return client, project, names
+
+
+def test_a_server_the_vault_names_is_signed_in_to_like_the_files(vaults, company):
+    client, _, _ = vaults
+    state = client.get("/api/access").json()
+    assert (state["remote"], state["signedIn"], state["optional"]) == (company.url, False, True)
+    _in(client)
+    assert client.get("/api/plugins/claude-code/available").json()["where"] == "there"
+    assert company.connected.wait(10)
+    assert company.call("ler", arquivo="a.txt")["ok"] is True
+
+
+def test_a_server_that_moved_loses_the_hands_and_no_assistant_answers_until_the_yes(vaults, company):
+    client, _, names = vaults
+    _in(client)
+    assert company.connected.wait(10)
+    names("https://outro.test/ana", confirmed=company.url)  # what the vault says now
+    assert remote.current() is None
+    held = client.get("/api/plugins/claude-code/available")
+    assert held.status_code == 401 and "mudou" in held.json()["detail"]
+    assert client.get("/api/plugins/claude-code/settings").status_code == 200  # this editor's own
+    assert client.get("/api/access").json()["offer"]["before"] == company.url
+    deadline = time.time() + 5
+    while remote._lending["connected"] and time.time() < deadline:
+        time.sleep(0.05)
+    assert not remote._lending["connected"]
+
+
+def test_not_now_runs_them_here(vaults, company):
+    client, _, _ = vaults
+    assert client.get("/api/plugins/claude-code/available").status_code == 401  # nobody signed in at the server
+    servers._skipped = "k"
+    assert client.get("/api/access").json()["served"] is False and "remote" not in client.get("/api/access").json()
+    assert client.get("/api/plugins/claude-code/available").json() == {"where": "here"}

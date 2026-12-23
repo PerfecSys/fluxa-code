@@ -156,13 +156,17 @@ jobs:
           merge-multiple: true
       - name: SHA-256
         working-directory: out
-        run: sha256sum FluxaCode-Setup-*.exe fluxa-code-linux.tar.gz install.sh | tee SHA256SUMS.txt
+        run: |
+          # the same file under a name that never changes: releases/latest/download/FluxaCode-Setup.exe
+          cp "FluxaCode-Setup-$VERSION.exe" FluxaCode-Setup.exe
+          sha256sum FluxaCode-Setup.exe FluxaCode-Setup-*.exe fluxa-code-linux.tar.gz install.sh | tee SHA256SUMS.txt
       # GitHub signs where they were built; free in public repositories only
       - name: Attestation
         if: ${{ !github.event.repository.private }}
         uses: actions/attest-build-provenance@v4
         with:
           subject-path: |
+            out/FluxaCode-Setup.exe
             out/FluxaCode-Setup-*.exe
             out/fluxa-code-linux.tar.gz
             out/install.sh
@@ -178,7 +182,7 @@ jobs:
           EOF
       - name: Draft release
         run: |
-          files=(out/FluxaCode-Setup-*.exe out/fluxa-code-linux.tar.gz out/install.sh out/SHA256SUMS.txt)
+          files=(out/FluxaCode-Setup.exe out/FluxaCode-Setup-*.exe out/fluxa-code-linux.tar.gz out/install.sh out/SHA256SUMS.txt)
           if draft="$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft 2>/dev/null)"; then
             # a published release's files never change under the people who downloaded them
             [ "$draft" = true ] || { echo "::error::$GITHUB_REF_NAME is already published"; exit 1; }
