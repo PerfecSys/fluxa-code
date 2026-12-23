@@ -212,3 +212,44 @@ def test_the_first_start_takes_the_data_of_the_code_editor(tmp_path):
     (new / "config.json").write_text("{}", encoding="utf-8")
     subprocess.run(start, cwd=root, env=env, check=True, capture_output=True, timeout=60)
     assert (new / "config.json").read_text(encoding="utf-8") == "{}"
+
+
+@pytest.fixture
+def installed(tmp_path):
+    """The launchers as install.sh writes them, with an editor that only notes what it was given."""
+    root = Path(__file__).resolve().parent.parent
+    script = (root / "install.sh").read_text(encoding="utf-8")
+    body, call, _ = script.rpartition("\nmain ")
+    assert call, "install.sh no longer ends by calling main"
+    app = tmp_path / "data" / "fluxa-code" / "current"
+    (app / ".venv" / "bin").mkdir(parents=True)
+    (app / ".venv" / "bin" / "python").write_text(f'#!/bin/sh\nshift\nprintf "%s\\n" "$@" > "{tmp_path}/args"\n')
+    (app / ".venv" / "bin" / "python").chmod(0o755)
+    env = {**os.environ, "HOME": str(tmp_path), "XDG_DATA_HOME": str(tmp_path / "data"),
+           "XDG_CONFIG_HOME": str(tmp_path / "config"), "LANG": "C"}
+    subprocess.run(["sh", "-c", body + "\ninstall_launchers"], env=env, check=True, capture_output=True, timeout=30)
+
+    def opens(*args: str, cwd=tmp_path) -> tuple[int, list[str]]:
+        noted = tmp_path / "args"
+        noted.unlink(missing_ok=True)
+        done = subprocess.run([str(tmp_path / ".local" / "bin" / "cfx"), *args], env=env, cwd=cwd,
+                              capture_output=True, text=True, timeout=30)
+        deadline = time.time() + 5
+        while done.returncode == 0 and not noted.exists() and time.time() < deadline:
+            time.sleep(0.05)  # cfx lets the terminal go before the editor starts
+        time.sleep(0.05)
+        return done.returncode, noted.read_text().split("\n")[:-1] if noted.exists() else []
+
+    return tmp_path / "data" / "applications", opens
+
+
+@pytest.mark.skipif(os.name == "nt", reason="the Linux package's launchers")
+def test_linux_opens_the_companys_links_with_the_editor(installed):
+    menu, opens = installed
+    entry = (menu / "fluxa-code-link.desktop").read_text()
+    assert "MimeType=x-scheme-handler/fluxa-code;" in entry and "NoDisplay=true" in entry and "/cfx\" %u" in entry
+    link = "fluxa-code://ligar?cofre=https%3A%2F%2Fcofre.empresa.com"
+    assert opens(link) == (0, [link])
+    assert opens(link, "--integrate", "") == (0, [link])  # nothing else that came with it
+    assert opens("nada.txt")[0] == 1  # what isn't a link is still a path
+    assert opens(".") == (0, [str(menu.parent.parent)])

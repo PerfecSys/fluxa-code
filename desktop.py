@@ -19,7 +19,10 @@ one (then the log prints the address that gets in); the guard's other checks sti
 
 `FluxaCode.exe --integrate menu,command [--lang en]` is the installer's: the Explorer
 menu and the `cfx` command, exactly the ones listed on and the others off (the
-uninstaller passes ""), with Settings → Windows' own code.
+uninstaller passes ""), with Settings → Windows' own code; "link" is the fluxa-code:// link.
+
+`FluxaCode.exe fluxa-code://ligar?cofre=…` is a click in the browser (backend/company.py): the
+page asks the person before anything else. Nothing else in that command line is read.
 """
 
 import json
@@ -108,6 +111,7 @@ sys.path.insert(0, str(BASE_DIR / "backend"))
 
 import uvicorn  # noqa: E402
 
+import company  # noqa: E402
 import config_store  # noqa: E402
 import guard  # noqa: E402
 import i18n  # noqa: E402
@@ -154,6 +158,7 @@ def _integrate() -> bool:
         ("menu", windows_shell.status, windows_shell.register, windows_shell.unregister),
         ("command", windows_shell.command_status, windows_shell.register_command,
          windows_shell.unregister_command),
+        ("link", windows_shell.link_status, windows_shell.register_link, windows_shell.unregister_link),
     ):
         try:
             if name in wanted:
@@ -302,6 +307,8 @@ def _open_window(url: str) -> None:
 
 
 def main() -> None:
+    if company.take_link(sys.argv[1:]):  # before any flag is looked at
+        del sys.argv[1:]
     if _integrate():
         return
     open_file = _start_workspace()

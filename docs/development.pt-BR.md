@@ -105,8 +105,9 @@ no `PATH`, com `NSISDIR` no `usr/share/nsis` deles) gera `dist\FluxaCode-Setup-<
   menu Iniciar e entrada em *Aplicativos instalados*; o exe vai como pasta (onedir), que abre em
   ~1 s, contra ~3 s do exe único, que se descompacta em `%TEMP%` a cada vez
 - caixas para o atalho na área de trabalho, o menu do Explorer e o `cfx` — o instalador chama
-  `FluxaCode.exe --integrate menu,command`, o mesmo código das Configurações; o desinstalador
-  desliga os dois e mantém `%APPDATA%\FluxaCode` (config, extensões)
+  `FluxaCode.exe --integrate link,menu,command`, o mesmo código das Configurações; o `link` vai sempre:
+  é ele que faz este editor abrir os links `fluxa-code://` (HKCU, `backend/windows_shell.py`). O
+  desinstalador desliga todos e mantém `%APPDATA%\FluxaCode` (config, extensões)
 - com o editor aberto, pede para fechar (em `/S`, silencioso, sai com código 2 sem mexer em nada)
 
 **Linux** — `./scripts/build_linux.sh` gera `dist/fluxa-code-linux.tar.gz` e `dist/install.sh`, que
@@ -121,7 +122,7 @@ sh ~/.local/share/fluxa-code/current/install.sh --uninstall
 O editor vai para `~/.local/share/fluxa-code`, cada versão numa pasta e `current` apontando para a
 ativa (uma atualização que falha deixa a anterior); o [uv](https://docs.astral.sh/uv/) (instalado se
 faltar) põe o Python 3.12 e os pacotes num venv dela — independe do Python da distribuição. O
-`cfx` vai para `~/.local/bin` e o editor entra no menu de aplicativos. A janela é o Chrome,
+`cfx` vai para `~/.local/bin`, o editor entra no menu de aplicativos e abre os links `fluxa-code://`. A janela é o Chrome,
 Chromium ou Edge em modo app (sem eles, uma aba do navegador padrão, e o
 editor encerra alguns segundos depois que ela fecha); a config fica em `~/.config/FluxaCode`
 (o registro em `desktop.log`, ao lado).
@@ -139,7 +140,8 @@ partir da tag da versão — nunca no computador de quem desenvolve:
    versão, senão a rotina para.
 3. *Actions → Release* monta o instalador do Windows e o pacote do Linux, confere cada um (o servidor empacotado responde, e só com a senha da janela;
    o `install.sh` instala o pacote) e deixa um **rascunho** de release com os arquivos, o
-   `SHA256SUMS.txt` e, com o repositório público, um atestado de onde foram montados.
+   `SHA256SUMS.txt` (o instalador do Windows também como `FluxaCode-Setup.exe`, um nome igual em toda
+   versão, para uma página apontar) e, com o repositório público, um atestado de onde foram montados.
 4. Antes de *Publish release*: baixe e instale; envie o instalador ao
    [VirusTotal](https://www.virustotal.com) e ponha o link nas notas (há um comentário lá dizendo
    onde). Os arquivos de uma release publicada nunca mudam: uma correção é uma versão nova.

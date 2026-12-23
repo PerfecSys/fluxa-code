@@ -172,6 +172,7 @@ class Vault:
         self.rules = {}  # the policy its administrator set for this person
         self.skills = []  # the company's skills this person has: [{"name", "description"}]
         self.sources = ["default"]
+        self.setup = {"portal": "", "assistants": ""}  # the servers it names for this person
         self.person = {"name": "Ana Souza", "email": "ana@example.com"}  # whose account approves
         self.app = app = FastAPI()
 
@@ -216,6 +217,12 @@ class Vault:
             if request.headers.get("x-vault-token") not in self.keys:
                 raise HTTPException(401, "Token inválido. Conecte o editor de novo.")
             return {"enabled": True, "skills": [{**skill, "version": "v1"} for skill in self.skills]}
+
+        @app.get("/api/editor/setup")
+        def setup(request: Request):
+            if request.headers.get("x-vault-token") not in self.keys:
+                raise HTTPException(401, "Token inválido. Conecte o editor de novo.")
+            return dict(self.setup)
 
         @app.post("/api/editor/logout", status_code=204)
         def logout(request: Request):

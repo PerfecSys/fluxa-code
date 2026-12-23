@@ -104,8 +104,9 @@ in `PATH`, with `NSISDIR` at their `usr/share/nsis`) makes `dist\FluxaCode-Setup
   menu shortcut and an entry in *Installed apps*; the exe goes as a folder (onedir), which opens in
   ~1 s, against ~3 s for the single exe, which unpacks into `%TEMP%` every time
 - check boxes for the desktop shortcut, the Explorer menu and `cfx` — the installer calls
-  `FluxaCode.exe --integrate menu,command`, the same code as Settings; the uninstaller turns both off
-  and keeps `%APPDATA%\FluxaCode` (config, extensions)
+  `FluxaCode.exe --integrate link,menu,command`, the same code as Settings; `link` always goes: it makes
+  this editor the one that opens `fluxa-code://` links (HKCU, `backend/windows_shell.py`). The uninstaller
+  turns them all off and keeps `%APPDATA%\FluxaCode` (config, extensions)
 - with the editor open, it asks you to close it (in `/S`, silent, it exits with code 2 without touching anything)
 
 **Linux** — `./scripts/build_linux.sh` makes `dist/fluxa-code-linux.tar.gz` and `dist/install.sh`,
@@ -120,7 +121,7 @@ sh ~/.local/share/fluxa-code/current/install.sh --uninstall
 The editor goes to `~/.local/share/fluxa-code`, each version in a folder and `current` pointing at
 the active one (a failed update leaves the previous one); [uv](https://docs.astral.sh/uv/) (installed
 if missing) puts Python 3.12 and the packages in a venv of its own — independent of the
-distribution's Python. `cfx` goes to `~/.local/bin` and the editor enters the applications menu.
+distribution's Python. `cfx` goes to `~/.local/bin`, the editor enters the applications menu and opens the `fluxa-code://` links.
 The window is Chrome, Chromium or Edge in app mode (without them, a tab of the default browser, and
 the editor ends a few seconds after it is closed); the config
 lives in `~/.config/FluxaCode` (log in `desktop.log` beside it). Running it again updates (with the
@@ -138,7 +139,8 @@ the version's tag — never on a developer's computer:
    version, or the run stops.
 3. *Actions → Release* builds the Windows installer and the Linux package, checks each one (the packaged server answers, and only with the window's
    secret; `install.sh` installs the package) and leaves a **draft** release with the files, their
-   `SHA256SUMS.txt` and, in a public repository, an attestation of where they were built.
+   `SHA256SUMS.txt` (the Windows installer also as `FluxaCode-Setup.exe`, a name that is the same in every
+   version, for a page to link to) and, in a public repository, an attestation of where they were built.
 4. Before *Publish release*: download and install it; send the installer to
    [VirusTotal](https://www.virustotal.com) and put the link in the notes (there is a comment there
    saying where). A published release's files never change: a fix is a new version.

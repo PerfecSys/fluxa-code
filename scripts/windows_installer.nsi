@@ -120,11 +120,12 @@ SectionEnd
 Section "$(SecCommand)" SEC_COMMAND
 SectionEnd
 
-; The two boxes are exactly what's on: unticked on a reinstall turns it off.
+; The two boxes are exactly what's on: unticked on a reinstall turns it off. The fluxa-code://
+; link has no box: it only opens the editor, which asks the person before doing anything.
 Section "-Integrations"
-  StrCpy $0 ""
+  StrCpy $0 "link"
   ${If} ${SectionIsSelected} ${SEC_MENU}
-    StrCpy $0 "menu"
+    StrCpy $0 "$0,menu"
   ${EndIf}
   ${If} ${SectionIsSelected} ${SEC_COMMAND}
     StrCpy $0 "$0,command"

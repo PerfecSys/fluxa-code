@@ -216,6 +216,22 @@
   font-size: 20px;
 }
 
+/* an address the person checks before saying yes to it (Company.js) */
+.ce-company-address code {
+  display: block;
+  margin-top: 4px;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.ce-access-skip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.ce-access-skip button { margin-left: -17px; } /* its text on the line of the rest: it has no box to show */
+
 .ce-vault-waiting {
   display: flex;
   align-items: center;

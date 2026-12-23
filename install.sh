@@ -21,6 +21,7 @@ DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
 APP="$DATA/fluxa-code"
 BIN="$HOME/.local/bin"
 MENU="$DATA/applications/fluxa-code.desktop"
+LINK="$DATA/applications/fluxa-code-link.desktop"  # opens fluxa-code://… (backend/company.py)
 
 case "${LC_ALL:-${LANG:-}}" in pt*) PT=1 ;; *) PT= ;; esac
 say() { if [ -n "$PT" ]; then printf '%s\n' "$1"; else printf '%s\n' "$2"; fi; }
@@ -40,7 +41,8 @@ running() {
 
 uninstall() {
   ! running || fail "Feche o Fluxa Code antes de desinstalar." "Close Fluxa Code before uninstalling."
-  rm -rf "$APP" "$BIN/cfx" "$MENU"
+  rm -rf "$APP" "$BIN/cfx" "$MENU" "$LINK"
+  refresh_menu
   say "Fluxa Code removido. As suas configurações ficaram em ~/.config/FluxaCode." \
       "Fluxa Code removed. Your settings stay in ~/.config/FluxaCode."
 }
@@ -59,13 +61,20 @@ find_uv() {
   fi
 }
 
+refresh_menu() {
+  if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database "$(dirname "$MENU")" 2>/dev/null || true
+  fi
+}
+
 install_launchers() {
   mkdir -p "$BIN" "$(dirname "$MENU")"
   missing="$(say 'nenhum arquivo ou pasta com esse nome' 'no such file or folder')"
   cat > "$BIN/cfx" <<EOF
 #!/bin/sh
 # Fluxa Code: cfx . — written by its install.sh
-if [ \$# -gt 0 ]; then
+case "\${1:-}" in fluxa-code:*) link=1; set -- "\$1" ;; *) link= ;; esac  # a click in the browser: the link alone
+if [ \$# -gt 0 ] && [ -z "\$link" ]; then
   [ -e "\$1" ] || { printf '%s\n' "cfx: \$1: $missing" >&2; exit 1; }
   case "\$1" in -*) set -- "./\$1" ;; esac
   set -- "\$(realpath "\$1")"
@@ -87,9 +96,17 @@ Icon=$APP/current/frontend/assets/icon.svg
 Terminal=false
 Categories=Development;TextEditor;IDE;
 EOF
-  if command -v update-desktop-database >/dev/null 2>&1; then
-    update-desktop-database "$(dirname "$MENU")" 2>/dev/null || true
-  fi
+  cat > "$LINK" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Fluxa Code
+Exec="$BIN/cfx" %u
+Icon=$APP/current/frontend/assets/icon.svg
+Terminal=false
+NoDisplay=true
+MimeType=x-scheme-handler/fluxa-code;
+EOF
+  refresh_menu
 }
 
 main() {

@@ -195,8 +195,8 @@ def state(request: Request):
     company = served()
     if company is None:
         now = remote.state()  # {"served": False} — or the server its assistants run on, and whether it's in
-        if "remote" not in now:
-            return now  # nothing to sign in to
+        if not {"remote", "link", "offer"} & now.keys():
+            return now  # no screen before the editor's own
     else:
         mine = session(request.headers.get("cookie", ""))
         now = {"served": True, "signedIn": mine is not None, "vault": (vault.managed() or {}).get("url", ""),

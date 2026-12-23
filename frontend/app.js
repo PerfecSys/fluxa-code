@@ -5,6 +5,7 @@ import { TopBar } from "./components/layout/TopBar.js";
 import { SettingsDialog } from "./components/layout/SettingsDialog.js";
 import { VaultGate, VAULT_EVENT } from "./components/layout/VaultSettings.js";
 import { AccessSignIn, signedOutMeans } from "./components/layout/Access.js";
+import { LinkGate, ServersGate, OFFER_EVENT } from "./components/layout/Company.js";
 import { FileTree } from "./components/files/FileTree.js";
 import { SearchPanel } from "./components/search/SearchPanel.js";
 import { GitPanel } from "./components/git/GitPanel.js";
@@ -173,6 +174,21 @@ function App() {
     read();
     window.addEventListener(VAULT_EVENT, read); // connected, disconnected: another policy
     return () => window.removeEventListener(VAULT_EVENT, read);
+  }, []);
+
+  // The vault names servers the person hasn't said yes to (backend/company.py): asked before the
+  // window opens, and over it when that comes up later — connected in Settings, or changed there.
+  const [serversOffer, setServersOffer] = useState(null);
+  useEffect(() => {
+    const told = (e) => setServersOffer(e.detail);
+    const ask = () => fetch("/api/access").then((r) => r.json())
+      .then((now) => setServersOffer(now.offer ?? null)).catch(() => {});
+    window.addEventListener(OFFER_EVENT, told);
+    window.addEventListener(VAULT_EVENT, ask);
+    return () => {
+      window.removeEventListener(OFFER_EVENT, told);
+      window.removeEventListener(VAULT_EVENT, ask);
+    };
   }, []);
 
   const rootRef = useRef(null);
@@ -1360,6 +1376,7 @@ function App() {
 
   return h("div", { className: "ce-app" },
     vaultLocked && h(VaultGate, { key: "vault-gate", toast }),
+    !vaultLocked && serversOffer && h(ServersGate, { key: "servers-gate", offer: serversOffer }),
     h(TopBar, {
       workspaceRoot: config.workspaceRoot,
       assistantOpen, onToggleAssistant: toggleAssistant,
@@ -1699,11 +1716,19 @@ render(() => I18n.provide(useLocale(i18n), () => h("div", { className: "ce-loadi
 // An editor served to browsers from a company's server (backend/access.py): until this browser
 // signs in through the vault there is nothing to show but that — and nothing it would be answered.
 const access = await fetch("/api/access").then((r) => r.json()).catch(() => ({ served: false }));
-if ((access.served || access.remote) && !access.signedIn) { // or: its assistants run on a server to sign in to
+const alone = (screen) => { // the window is that screen, until it is answered
   applyLanguage(access.language ?? "auto"); // the one chosen in the settings, which the page hasn't read yet
-  render(() => I18n.provide(useLocale(i18n), () => h(AccessSignIn, { access })), document.getElementById("app"));
+  render(() => I18n.provide(useLocale(i18n), screen), document.getElementById("app"));
+};
+if (access.link) alone(() => h(LinkGate, { link: access.link })); // opened by a link: the vault's address in it
+else if (access.offer) alone(() => h(ServersGate, { offer: access.offer })); // the servers that vault names
+else if ((access.served || access.remote) && !access.signedIn) { // or: its assistants run on a server to sign in to
+  alone(() => h(AccessSignIn, { access }));
 } else {
-  if (access.served || access.remote) signedOutMeans(() => location.reload()); // the session ended: back to signing in
+  signedOutMeans((now) => {
+    if (now.offer) window.dispatchEvent(new CustomEvent(OFFER_EVENT, { detail: now.offer }));
+    else location.reload(); // the session ended: back to signing in
+  });
   stayInTouch(); // the page is open: a plain browser tab keeps the server running (presence.js)
   await keepStorage(); // what the window keeps, back from the server before anything reads it
   render(Root, document.getElementById("app"));

@@ -28,6 +28,7 @@ import httpx
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
+import company
 import config_store
 import plugins
 import vault
@@ -234,7 +235,9 @@ def available():
         except HTTPException as err:
             item["error"] = err.detail
         out.append(item)
-    return {"sources": out, "editor": version.current()}
+    portal = company.portal()  # the vault's, once the person said yes to it: its sign-in comes filled in
+    known = {s["url"] for s in out}
+    return {"sources": out, "editor": version.current(), "portal": portal if portal and portal not in known else ""}
 
 
 def _plan(catalog: dict[str, dict[str, Any]], plugin_id: str, installed: dict[str, plugins.Plugin]) -> list[dict[str, Any]]:

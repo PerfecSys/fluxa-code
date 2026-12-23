@@ -84,6 +84,25 @@ vault, runs an assistant straight in the terminal or uses an editor without that
 vault takes the password off the machine, gives the AI an account of its own and records its use; it
 doesn't watch the computer.
 
+### Linked with one click
+
+No file has to be copied to the machines. The vault's page *Install on my computer* has a button that
+opens the editor by a link, `fluxa-code://ligar?cofre=<the vault's address>`, and the vault says where
+the company's servers are (`backend/company.py`):
+
+- **The link only carries the vault's address**, and any site can make one like it: the editor shows the
+  address and asks before anything happens. With a yes, the connection goes on as in *Settings → Vault*,
+  code and password included. An editor connected to another vault shows both addresses. The link needs a
+  version newer than 1.0.0; for the others, the page has the address to copy.
+- **The servers** come from the vault (`GET /api/editor/setup`): the Portal, where the extensions come
+  from, and the server this person's assistants run on (below). That server reads the files of the open
+  folder, so the editor shows the address and uses it only after a yes. Only `https://` addresses count.
+- **When the vault names another server**, or none, the editor stops the assistants and asks again. *Not
+  now* leaves the assistants on this machine until the editor opens again. The yes goes with the
+  connection: connecting again asks again.
+- **The machine's file comes first**: with a `managed.json` that names the vault, a link to another one is
+  refused; with `"assistants"` in it (even `""`), the vault's word on them is not used.
+
 ### The editor on the company's server
 
 For the rules to be the only way and not just the default, the editor leaves the person's machine: it
@@ -118,7 +137,8 @@ The Docker image (the editor, the extensions, Claude Code and Codex) is in Fluxa
 ### The assistants on the company's server
 
 The other way round: the editor stays on the person's machine, with the project, and only the AI
-assistants run on the company's server (`backend/remote.py`). The machine's file names the server:
+assistants run on the company's server (`backend/remote.py`). The vault names the server (*Linked with one click*), or
+the machine's file does:
 
 ```json
 {"vault": "https://vault.yourcompany.com", "assistants": "https://assistants.yourcompany.com"}
@@ -126,7 +146,8 @@ assistants run on the company's server (`backend/remote.py`). The machine's file
 
 - **Signing in**: when the editor opens, the person signs in to that server as it says — through the
   vault, with a code they approve there, or with a user and password of the server's own. The window
-  waits for it; with the server out of reach it says so and asks again. The session lasts while the
+  waits for it; with the server out of reach it says so and asks again. Where it is the vault that names the
+  server, *Not now* opens the editor with the assistants on this machine. The session lasts while the
   editor is open.
 - **The conversation** with Claude Code — the messages, the approvals, the assistant's own
   login — happens there, under the company's check of every message. Nothing of the assistant is

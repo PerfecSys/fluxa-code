@@ -81,12 +81,13 @@ function Extension({ ext, busy, onInstall }) {
 export function AvailableExtensions({ toast }) {
   const { t } = useI18n();
   const [sources, setSources] = useState(null); // GET /api/plugins/available
+  const [portal, setPortal] = useState(""); // the company's, by its vault's word, not signed in to yet
   const [adding, setAdding] = useState(null); // the sign-in form: { url } — a new source, or one again
   const [busy, setBusy] = useState(null);
   const [installed, setInstalled] = useState([]); // installed now: open the editor again to load them
 
   const load = () => call("/api/plugins/available", {}, t("layout.extAvailableFailed"))
-    .then((data) => setSources(data.sources))
+    .then((data) => { setPortal(data.portal ?? ""); setSources(data.sources); })
     .catch((err) => { setSources([]); toast.error(err.message); });
   useEffect(() => { load(); }, []);
 
@@ -137,10 +138,10 @@ export function AvailableExtensions({ toast }) {
         source.extensions.map((ext) => h(Extension, { key: ext.id, ext, busy, onInstall: install(source, ext) }))),
     )),
     adding || sources.length === 0
-      ? h(SignIn, { key: adding?.url ?? "new", url: adding?.url ?? "", toast, onDone: signedIn,
+      ? h(SignIn, { key: adding?.url ?? `new ${portal}`, url: adding?.url ?? portal, toast, onDone: signedIn,
         onCancel: sources.length ? () => setAdding(null) : null })
       : h("div", { className: "ce-ext-actions" },
-        h(Button, { variant: "tonal", onClick: () => setAdding({ url: "" }), disabled: !!busy },
+        h(Button, { variant: "tonal", onClick: () => setAdding({ url: portal }), disabled: !!busy },
           h("i", { className: "bi bi-plus-lg" }), ` ${t("layout.extAddSource")}`)),
   );
 }
