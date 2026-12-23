@@ -99,6 +99,9 @@ ficam os servidores da empresa (`backend/company.py`):
 - **Quando o cofre indica outro servidor**, ou nenhum, o editor para os assistentes e pergunta de novo.
   *Agora não* deixa os assistentes nesta máquina até o editor ser aberto de novo. O sim vai embora com a
   conexão: ao conectar outra vez, ele pergunta outra vez.
+- **Um certificado da autoridade da própria empresa** é aceito quando ela está entre as autoridades da
+  máquina, como nos navegadores: as do Windows, ou os arquivos do sistema no Linux. Um servidor que tem a
+  autoridade num arquivo diz isso em `CE_CA_FILE`. A versão 1.0.0 só aceitava as autoridades públicas.
 - **Uma aprovação para todos**: o código aprovado uma vez no cofre basta. Para cada servidor, o editor pede
   ao cofre um bilhete, que vale um minuto, um uso e só aquele servidor. O servidor troca o bilhete no cofre
   com uma chave dele, que o administrador cria lá. A chave do cofre nunca sai do editor. Se o servidor ou o

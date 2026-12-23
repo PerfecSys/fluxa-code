@@ -16,6 +16,8 @@ from pathlib import Path
 
 import httpx
 
+import tls
+
 RELEASES_REPO = "PerfecSys/fluxa-code"
 RELEASES_URL = f"https://github.com/{RELEASES_REPO}/releases"
 # CE_RELEASES_API: another address for the "latest release" JSON (the tests' own server)
@@ -52,7 +54,7 @@ def is_newer(latest: str, installed: str) -> bool:
 
 def fetch_latest() -> tuple[str | None, str | None]:
     """(version, page) of the latest release on GitHub; None when there is none."""
-    res = httpx.get(LATEST_API, timeout=5, follow_redirects=True,
+    res = httpx.get(LATEST_API, verify=tls.context(), timeout=5, follow_redirects=True,
                     headers={"Accept": "application/vnd.github+json", "User-Agent": "fluxa-code"})
     if res.status_code == 404:
         return None, None
