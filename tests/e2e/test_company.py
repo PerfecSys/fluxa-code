@@ -42,7 +42,7 @@ class Machine:
                           f'while [ ! -e "{noted}.closed" ]; do sleep 0.1; done\n')
         window.chmod(0o755)
         env = {**os.environ, "CONFIG_PATH": str(self.tmp / "config.json"), "CE_MANAGED": str(self.tmp / "managed.json"),
-               "CE_PLUGINS_DIR": str(self.tmp / "no-plugins"), "CE_BROWSER": str(window),
+               "CE_PLUGINS_DIR": str(self.tmp / "plugins"), "CE_BROWSER": str(window),
                "XDG_CONFIG_HOME": str(self.tmp), "APPDATA": str(self.tmp), "PYWEBVIEW_GUI": "none",
                "PATH": f"{self.tmp}{os.pathsep}{os.environ.get('PATH', '')}"}
         env.pop("CE_TOKEN", None)
@@ -135,6 +135,14 @@ def test_from_the_link_to_the_editor_working_without_the_server_that_is_down(mac
     assert PORTAL in servers.inner_text()
     shot(page, "settings")
 
+    # Extensions → Available starts at that Portal; its password is still the person's to type
+    page.click('.ce-settings-nav button:has-text("Extensões")')
+    page.get_by_role("tab", name="Disponíveis").or_(page.get_by_role("button", name="Disponíveis")).first.click()
+    page.wait_for_selector(".ce-ext-signin")
+    assert page.input_value(".ce-ext-signin input[type=url]") == PORTAL
+    assert page.input_value(".ce-ext-signin input[type=password]") == ""
+    shot(page, "portal")
+
     # the next start has no link, and goes by what was said
     again = machine.start()
     again.wait_for_selector(".ce-access")
@@ -194,3 +202,29 @@ def test_a_server_that_changed_is_asked_again_before_anything_goes_to_it(machine
     page.click('.ce-company button:has-text("Usar")')
     page.wait_for_selector(".ce-access")
     assert OTHER in page.locator(".ce-access").inner_text()
+
+
+def test_a_window_already_open_asks_too(machine, vault):
+    """The vault names a server while the editor is open (or another window connected it): the
+    first call to an assistant is held, and the question comes over the open window."""
+    vault.keys.add("sse-da-janela")
+    none = {"portal": "", "assistants": ""}
+    file = machine.tmp / "vault.json"
+    file.write_text(json.dumps({"url": vault.url, "token": "sse-da-janela", "setup": none, "confirmed": none}))
+    plugin = machine.tmp / "plugins" / "claude-code"  # an assistant to hold: the least a plugin is
+    plugin.mkdir(parents=True)
+    (plugin / "plugin.json").write_text(json.dumps({"id": "claude-code", "name": "Claude Code", "version": "1.0.0"}))
+    page = machine.start()
+    page.wait_for_selector(".ce-sidebar-tab")
+    assert page.locator(".ce-company").count() == 0
+
+    vault.setup = {"portal": "", "assistants": NOWHERE}
+    file.write_text(json.dumps({**machine.kept, "setup": vault.setup}))
+    assert page.evaluate("async () => (await fetch('/api/plugins/claude-code/available')).status") == 401
+    gate = page.wait_for_selector(".ce-company")
+    assert NOWHERE in gate.inner_text()
+    assert page.locator(".ce-sidebar-tab").count() > 0  # the window is still there, under the question
+    shot(page, "over-the-window")
+    page.click('.ce-company button:has-text("Usar")')
+    page.wait_for_selector(".ce-access")
+    assert machine.kept["confirmed"]["assistants"] == NOWHERE
