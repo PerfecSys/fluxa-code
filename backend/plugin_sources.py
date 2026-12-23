@@ -48,6 +48,7 @@ from pydantic import BaseModel
 import company
 import config_store
 import plugins
+import tls
 import vault
 import version
 from i18n import http_error, t
@@ -114,7 +115,7 @@ def _source(sid: str) -> dict[str, Any]:
 
 def _client() -> httpx.Client:
     """Every call to a source (the tests put a server of their own here)."""
-    return httpx.Client(timeout=TIMEOUT, follow_redirects=True, headers={"User-Agent": "fluxa-code"})
+    return httpx.Client(verify=tls.context(), timeout=TIMEOUT, follow_redirects=True, headers={"User-Agent": "fluxa-code"})
 
 
 def _call(method: str, url: str, token: str = "", **kwargs) -> httpx.Response:

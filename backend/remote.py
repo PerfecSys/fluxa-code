@@ -68,6 +68,7 @@ import company
 import hands
 import plugin_sources
 import plugins
+import tls
 import vault
 from fastapi import HTTPException
 
@@ -127,7 +128,7 @@ def how(base: str) -> dict[str, Any]:
         if _how.get("server") == base and now - _how["at"] < ASKED:
             return {"method": _how["method"], "vault": _how["vault"], "ticket": _how["ticket"]}
     try:
-        answer = httpx.get(f"{base}/api/access", timeout=10)
+        answer = httpx.get(f"{base}/api/access", verify=tls.context(), timeout=10)
         said = answer.json()
     except (httpx.HTTPError, ValueError) as error:
         log.info("how one signs in to %s: %s", base, type(error).__name__)
@@ -181,7 +182,7 @@ def _enter_by_ticket(base: str) -> None:
         if ticket is None:
             return
         try:
-            with httpx.Client(base_url=base, timeout=20) as client:  # redirects aren't followed
+            with httpx.Client(base_url=base, verify=tls.context(), timeout=20) as client:  # redirects aren't followed
                 answer = client.post("/api/access/ticket", json={"ticket": ticket})
                 if answer.status_code == 200 and answer.json().get("status") == "approved":
                     _enter(base, client, "")
@@ -220,7 +221,7 @@ def sign_in(user: str, password: str) -> bool:
     if base is None:
         raise http_error(404, "access.notServed")
     try:
-        with httpx.Client(base_url=base, timeout=20) as client:
+        with httpx.Client(base_url=base, verify=tls.context(), timeout=20) as client:
             answer = client.post("/api/access/login", json={"user": user, "password": password})
             if answer.status_code == 429:
                 raise http_error(429, "access.tooMany")
@@ -243,7 +244,7 @@ def start() -> dict[str, Any]:
     if base is None:
         raise http_error(404, "access.notServed")
     cancel()  # starting again: the one before goes
-    client = httpx.Client(base_url=base, timeout=20)
+    client = httpx.Client(base_url=base, verify=tls.context(), timeout=20)
     try:
         answer = client.post("/api/access/start")
         said = answer.json()
@@ -308,7 +309,7 @@ def sign_out() -> None:
     _yes.clear()
     if mine:
         try:
-            httpx.post(f"{mine['server']}/api/access/logout", headers={"cookie": mine["cookie"]}, timeout=10)
+            httpx.post(f"{mine['server']}/api/access/logout", headers={"cookie": mine["cookie"]}, verify=tls.context(), timeout=10)
         except httpx.HTTPError:
             pass  # the session there runs out by itself
 
@@ -464,7 +465,7 @@ def _there_now(mine: dict[str, Any]) -> tuple[str, ...]:
     """Which of the assistants the server has (its GET /api/plugins) — all of them when it doesn't
     say. One it doesn't have, on here, is no reason to lend it this machine's hands (_wanted)."""
     try:
-        said = httpx.get(f"{mine['server']}/api/plugins", headers={"cookie": mine["cookie"]}, timeout=10).json()
+        said = httpx.get(f"{mine['server']}/api/plugins", headers={"cookie": mine["cookie"]}, verify=tls.context(), timeout=10).json()
         on = {plugin["id"] for plugin in said["plugins"] if plugin.get("enabled", True)}
     except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError):
         return PLUGINS
@@ -494,7 +495,7 @@ def _lend(mine: dict[str, Any]) -> None:
             continue
         try:
             with connect(address, additional_headers={"Cookie": mine["cookie"]}, max_size=16_000_000,
-                         open_timeout=15) as socket:
+                         open_timeout=15, ssl=tls.context() if address.startswith("wss:") else None) as socket:
                 socket.send(json.dumps({**hands.about(root), "janela": WINDOW}, ensure_ascii=False))
                 wait = 1.0
                 _lending["connected"] = True
@@ -634,7 +635,7 @@ class Proxy:
         given = _yes.answer((plugin, conversation), said) if asked == "approve" else None  # before the server lets the call go
         if asked == "settings" and said.get("mode") is not None:
             _yes.mode((plugin, conversation), said["mode"])
-        async with httpx.AsyncClient(timeout=httpx.Timeout(30, read=None)) as client:  # a stream has no end to wait for
+        async with httpx.AsyncClient(verify=tls.context(), timeout=httpx.Timeout(30, read=None)) as client:  # a stream has no end to wait for
             try:
                 there = await client.send(client.build_request(scope["method"], url, headers=headers, content=body),
                                           stream=True)

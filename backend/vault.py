@@ -121,6 +121,7 @@ from pydantic import BaseModel
 
 import config_store
 import prompt_guard
+import tls
 from i18n import http_error, t
 from routers.fs import open_url
 
@@ -352,7 +353,7 @@ def connected() -> bool:
 
 def _client() -> httpx.Client:
     """Every call to the vault (the tests put a vault of their own here)."""
-    return httpx.Client(timeout=TIMEOUT, follow_redirects=False, headers={"User-Agent": "fluxa-code"})
+    return httpx.Client(verify=tls.context(), timeout=TIMEOUT, follow_redirects=False, headers={"User-Agent": "fluxa-code"})
 
 
 def _detail(res: httpx.Response) -> str | None:

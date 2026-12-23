@@ -100,6 +100,9 @@ the company's servers are (`backend/company.py`):
 - **When the vault names another server**, or none, the editor stops the assistants and asks again. *Not
   now* leaves the assistants on this machine until the editor opens again. The yes goes with the
   connection: connecting again asks again.
+- **A certificate of the company's own authority** is taken when that authority is in the machine's store,
+  as for the browsers: Windows' store, or the system's files on Linux. A server that has the authority in
+  a file says so in `CE_CA_FILE`. Version 1.0.0 took only the public authorities.
 - **One approval for all of them**: the code approved at the vault once is enough. For each of its servers
   the editor asks the vault for a ticket — good for a minute, for one use and for that server alone — and
   the server trades it at the vault with a key of its own, which the administrator makes there. The vault's
