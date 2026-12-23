@@ -218,17 +218,18 @@ def _portal_address() -> str:
     return portal and portal.removesuffix(PORTAL) + PORTAL
 
 
-def _portal(again: bool = False) -> str | None:
+def _portal(refused: str = "") -> str | None:
     """The company's Portal among the sources, its key good for a while yet. Nothing happens where the
     vault names none, the person signed in to it with a login, or there is no ticket to have: the
     sign-in there always was is what's left. Answers what the Portal said when it refused the person
-    ("an administrator has to confirm"…). `again`: the key was just refused."""
+    ("an administrator has to confirm"…). `refused`: a key the Portal just didn't take — by the
+    time it is this one's turn, another question of the page may have renewed it."""
     address = _portal_address()
     if not address or not vault.allows("install"):
         return None
     with _renewing:
         have = next((s for s in _load() if s["url"] == address), None)
-        if have and ("by" not in have or (not again and time.time() < have.get("until", 0) - RENEW)):
+        if have and ("by" not in have or (have["token"] != refused and time.time() < have.get("until", 0) - RENEW)):
             return None
         where = f"{_by()} {address}"
         if _kept_out.get("where") == where and time.monotonic() < _kept_out["until"]:
@@ -265,7 +266,7 @@ def _get(source: dict[str, Any], path: str = "") -> httpx.Response:
     except HTTPException as err:
         if err.status_code != 401 or "by" not in source:
             raise
-    _portal(again=True)
+    _portal(refused=source.get("token", ""))
     return _call("GET", f"{source['url']}{path}", _source(source["id"]).get("token", ""))
 
 

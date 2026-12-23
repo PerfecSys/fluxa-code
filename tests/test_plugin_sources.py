@@ -330,6 +330,15 @@ def test_the_days_key_is_renewed_by_itself(linked):
     assert linked.given == ["t1", "t2", "t3", "t4"]
 
 
+def test_two_questions_refused_at_once_renew_it_once(linked):
+    _listed(linked.client)
+    old = plugin_sources._load()[0]
+    linked.portal.keys.clear()
+    for _ in range(2):  # both read the key before either was refused
+        assert plugin_sources._get(old).status_code == 200
+    assert linked.given == ["t1", "t2"]
+
+
 def test_what_came_by_ticket_goes_with_the_vaults_key(linked):
     _listed(linked.client)
     linked.connect(token=None)
