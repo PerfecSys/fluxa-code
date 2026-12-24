@@ -92,8 +92,8 @@ the company's servers are (`backend/company.py`):
 
 - **The link only carries the vault's address**, and any site can make one like it: the editor shows the
   address and asks before anything happens. With a yes, the connection goes on as in *Settings → Vault*,
-  code and password included. An editor connected to another vault shows both addresses. The link needs a
-  version newer than 1.0.0; for the others, the page has the address to copy.
+  code and password included. An editor connected to another vault shows both addresses. The link needs
+  version 1.1.0 or newer; for the others, the page has the address to copy.
 - **The servers** come from the vault (`GET /api/editor/setup`): the Portal, where the extensions come
   from, and the server this person's assistants run on (below). That server reads the files of the open
   folder, so the editor shows the address and uses it only after a yes. Only `https://` addresses count.

@@ -91,8 +91,8 @@ ficam os servidores da empresa (`backend/company.py`):
 
 - **O link só leva o endereço do cofre**, e qualquer site pode fazer um igual: o editor mostra o endereço
   e pergunta antes de qualquer coisa. Com o sim, a conexão segue como em *Configurações → Cofre*, com o
-  código e a senha. Um editor já ligado a outro cofre mostra os dois endereços. O link precisa de uma
-  versão mais nova que a 1.0.0; para as outras, a página dá o endereço para copiar.
+  código e a senha. Um editor já ligado a outro cofre mostra os dois endereços. O link precisa da
+  versão 1.1.0 ou mais nova; para as outras, a página dá o endereço para copiar.
 - **Os servidores** vêm do cofre (`GET /api/editor/setup`): o Portal, de onde vêm as extensões, e o
   servidor em que os assistentes da pessoa rodam (abaixo). Esse servidor lê os arquivos da pasta aberta,
   por isso o editor mostra o endereço e só o usa depois do sim. Só valem endereços `https://`.
