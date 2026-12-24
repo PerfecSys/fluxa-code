@@ -156,10 +156,10 @@ come from `.github/release-notes.md`.
 
 **The signature** is Azure Artifact Signing's (account `PerfecSys`, profile `PerfecSys-Public`), made by
 `scripts/windows_signatures.ps1`: what PyInstaller leaves unsigned, the uninstaller and the installer; what
-comes signed by Microsoft or Python stays as it is. There is no password: Azure trusts this repository's jobs in
+comes signed by Microsoft or Python stays as it is. There is no password: Azure has to trust this repository's jobs in
 GitHub's `release` environment, which takes only `main` and `v*` tags and holds the three Azure ids as variables
 (`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`). The `public-release` environment, for `v*` tags
-only, holds `FC_RELEASES_TOKEN`, which writes only to PerfecSys_FC_Releases. An installer built on your
+only, holds `FC_RELEASES_TOKEN`, a token that only needs to write to PerfecSys_FC_Releases. An installer built on your
 computer is not signed.
 
 ## Development

@@ -157,10 +157,10 @@ notas vêm de `.github/release-notes.md`.
 
 **A assinatura** é a do Azure Artifact Signing (conta `PerfecSys`, perfil `PerfecSys-Public`), feita por
 `scripts/windows_signatures.ps1`: o que o PyInstaller deixa sem assinatura, o desinstalador e o instalador; o
-que já vem assinado pela Microsoft ou pelo Python fica como está. Não há senha: o Azure confia nos jobs deste
+que já vem assinado pela Microsoft ou pelo Python fica como está. Não há senha: o Azure tem de confiar nos jobs deste
 repositório no ambiente `release` do GitHub, que só aceita o `main` e as tags `v*` e guarda os três ids do Azure
 como variáveis (`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`). O ambiente `public-release`, só
-para tags `v*`, guarda o `FC_RELEASES_TOKEN`, que escreve só no PerfecSys_FC_Releases. O instalador montado
+para tags `v*`, guarda o `FC_RELEASES_TOKEN`, um token que só precisa escrever no PerfecSys_FC_Releases. O instalador montado
 no seu computador sai sem assinatura.
 
 ## Desenvolvimento
