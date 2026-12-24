@@ -12,7 +12,7 @@ documentos, os bancos de dados e a Bíblia: o editor vem sem elas, e cada um ins
 
 - **Windows**: baixe o `FluxaCode-Setup-<versão>.exe` da [última release](https://github.com/PerfecSys/fluxa-code/releases/latest) e rode. Ele instala só
   para você, sem administrador, e oferece o atalho na área de trabalho, o menu do Explorer e o comando
-  `cfx`. O instalador não tem assinatura de código: na primeira vez o Windows pode avisar (*Mais
+  `cfx`. Ele é assinado pela PerfecSys LLC. O Windows ainda pode avisar numa versão nova (*Mais
   informações → Executar assim mesmo*).
 - **Linux**: `curl -fsSL https://github.com/PerfecSys/fluxa-code/releases/latest/download/install.sh | sh`, sem `sudo`.
   Para desinstalar: `sh ~/.local/share/fluxa-code/current/install.sh --uninstall`.
