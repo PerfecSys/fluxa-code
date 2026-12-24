@@ -1,17 +1,28 @@
 # A version's installers, built here from its tag's code — not on anyone's computer:
 #
-# - a tag vX.Y.Z (equal to pyproject's version) → the Windows installer and the Linux package,
-#   each checked (scripts/check_package.py: the packaged server answers only with the run's
-#   secret, and the window's page loads with every file it imports), then a DRAFT
+# - a tag vX.Y.Z (equal to pyproject's version, on a commit of main) → the Windows installer, signed
+#   by PerfecSys LLC, and the Linux package, each checked (scripts/check_package.py: the packaged
+#   server answers only with the run's secret, and the window's page loads with every file it
+#   imports; scripts/windows_signatures.ps1: every program it installs is signed), then a DRAFT
 #   release with them, their SHA-256 and — in a public repository — an attestation of where
 #   they were built (gh attestation verify). Published by hand: docs/development.md → Publishing a version.
 #   A run's own files (artifacts) are kept 7 days; a published release keeps its files for good.
-# - Run workflow → the same build, kept only as the run's artifacts: a test, no release.
+# - that draft, published by a person → the same files on the public PerfecSys/PerfecSys_FC_Releases.
+# - Run workflow, on main → the same build, signed too, kept only as the run's artifacts: a test, no
+#   release. On another branch it stops at the signing: Azure's environment takes main and v* only.
+#
+# What each job may do is kept apart. Only `signing` can ask Azure for a signature, and it runs none of
+# the packages the editor is built with; only `publish-public-release` has the public repository's token.
+# Signing has no password: Azure has to trust this repository's jobs in the "release" environment, which holds
+# the three Azure ids as variables. "public-release" holds FC_RELEASES_TOKEN and takes v* tags only.
+# The actions are pinned by commit: a tag can be moved.
 name: Release
 
 on:
   push:
     tags: ["v*"]
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -23,11 +34,14 @@ concurrency:
 jobs:
   version:
     name: version
+    if: github.event_name != 'release'  # everything below but publish-public-release needs this one
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0  # main's history, to find the tag's commit in it
       - id: version
         name: pyproject's, and the tag's
         run: |
@@ -37,16 +51,20 @@ jobs:
             echo "::error::the tag $GITHUB_REF_NAME doesn't match pyproject's version ($version)"
             exit 1
           fi
+          if [ "$GITHUB_REF_TYPE" = tag ] && ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::the tag $GITHUB_REF_NAME is not on a commit of main"
+            exit 1
+          fi
 
   windows:
-    name: Windows installer
+    name: Windows editor
     needs: [version]
     runs-on: windows-latest
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.14.10"  # scripts/build_windows.sh's PYTHON, to the patch
       - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e  # v10.3.2 (it keeps no v10 tag)
@@ -84,33 +102,142 @@ jobs:
             Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*--server-only*8765*' } |
               ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
           }
-      - name: The installer (NSIS)
+      # a tar: an artifact leaves out empty folders and files whose name starts with a dot
+      - name: Pack it for the signing
+        shell: bash
+        run: tar -cf app.tar -C build-win/dist-novo FluxaCode
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: unsigned-app
+          path: app.tar
+          if-no-files-found: error
+          retention-days: 1
+
+  signing:
+    name: Windows installer (signed)
+    needs: [version, windows]
+    runs-on: windows-2022  # where FluxaNow's is signed, with the same tools
+    timeout-minutes: 30
+    environment: release
+    permissions:
+      contents: read
+      id-token: write  # the sign-in to Azure: a token from GitHub that lasts minutes
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: unsigned-app
+      - name: Unpack the editor
+        shell: bash
+        run: tar -xf app.tar
+      - name: NSIS and the signing tools
         shell: pwsh
         run: |
           # the local build's version (Ubuntu's apt), whatever the runner has: windows_installer.nsi checks it
           choco install nsis --version=3.09 --allow-downgrade -y --no-progress
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./scripts/windows_signatures.ps1 tools -Dir "$env:RUNNER_TEMP\signing"
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73  # v6.1.0
+        with:
+          dotnet-version: 10.0.x  # Azure's plug-in runs on it
+      # Everything slow is done: GitHub's token for Azure lasts minutes, and Azure's, fetched at once, an hour.
+      - name: Sign in to Azure
+        uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e  # v3.1.1
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Get the permission to sign
+        shell: pwsh
+        run: |
+          az account get-access-token --scope https://codesigning.azure.net/.default --output none
+          exit $LASTEXITCODE
+      - name: Sign the editor
+        shell: pwsh
+        run: ./scripts/windows_signatures.ps1 sign -Dir "$env:RUNNER_TEMP\signing" -App FluxaCode -List signed-files.txt
+      - name: The installer (NSIS), which signs the uninstaller and itself
+        shell: pwsh
+        run: |
           $makensis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
           # makensis reads its paths from the script's folder: they go absolute
           $root = (Get-Location).Path
           New-Item -ItemType Directory -Force dist | Out-Null
-          & $makensis -V2 "-DVERSION=$env:VERSION" "-DSRC=$root\build-win\dist-novo\FluxaCode" `
+          & $makensis -V2 "-DVERSION=$env:VERSION" "-DSRC=$root\FluxaCode" `
             "-DOUTFILE=$root\dist\FluxaCode-Setup-$env:VERSION.exe" "-DICON=$root\frontend\assets\icon.ico" `
-            scripts\windows_installer.nsi
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-      - uses: actions/upload-artifact@v7
+            "-DSIGN=$env:RUNNER_TEMP\signing\sign.cmd" scripts\windows_installer.nsi
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: signed-files
+          path: signed-files.txt
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: package-windows
           path: dist/FluxaCode-Setup-*.exe
+          if-no-files-found: error
           compression-level: 0
           retention-days: 7  # a test's files, ~140 MB a run: the release keeps a version's for good
+
+  # As a person gets it: the installer runs, and what it put on the computer is looked at there.
+  installed:
+    name: Windows installer, installed
+    needs: [version, signing]
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: package-windows
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: signed-files
+      - name: Install, and check every signature
+        shell: pwsh
+        run: |
+          $setup = "FluxaCode-Setup-$env:VERSION.exe"
+          $done = Start-Process ".\$setup" -ArgumentList '/S' -Wait -PassThru
+          if ($done.ExitCode) { throw "the installer ended with $($done.ExitCode)" }
+          $app = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\FluxaCode').InstallLocation
+          "APP=$app" | Out-File -FilePath $env:GITHUB_ENV -Append
+          ./scripts/windows_signatures.ps1 check -Setup $setup -App $app -List signed-files.txt
+          exit $LASTEXITCODE
+      # signing changes FluxaCode.exe, which carries its Python modules at its end
+      - name: Check — the installed editor
+        shell: pwsh
+        run: |
+          $env:CE_TOKEN = "ci-" + [guid]::NewGuid()
+          $env:CONFIG_PATH = "$env:RUNNER_TEMP\config.json"
+          '{"checkUpdates": false}' | Set-Content $env:CONFIG_PATH
+          $editor = Start-Process "$env:APP\FluxaCode.exe" -ArgumentList "--server-only", "8765" -PassThru
+          try {
+            python scripts/check_package.py http://127.0.0.1:8765 $env:CE_TOKEN
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          } finally { taskkill /PID $editor.Id /T /F | Out-Null }
+          $global:LASTEXITCODE = 0
+      - name: Uninstall
+        shell: pwsh
+        run: |
+          Start-Process "$env:APP\Uninstall.exe" -ArgumentList '/S' -Wait
+          # it goes on from a copy of itself, after the one that was started has ended
+          foreach ($i in 1..60) { if (-not (Test-Path $env:APP)) { break }; Start-Sleep 1 }
+          if (Test-Path $env:APP) { throw "$env:APP is still there" }
+          if (Test-Path 'HKCU:\Software\Classes\fluxa-code') { throw 'the fluxa-code:// link is still there' }
 
   linux:
     name: Linux package
     needs: [version]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Build
         run: ./scripts/build_linux.sh
       - name: Check — install.sh installs it, and the installed editor (scripts/check_package.py)
@@ -125,7 +252,7 @@ jobs:
           trap 'kill $server' EXIT
           python3 scripts/check_package.py http://127.0.0.1:8765 "$CE_TOKEN" \
             || { cat "$RUNNER_TEMP/server.log"; exit 1; }
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: package-linux
           path: |
@@ -137,7 +264,7 @@ jobs:
   release:
     name: draft release
     if: github.ref_type == 'tag'
-    needs: [version, windows, linux]
+    needs: [version, installed, linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write      # the release
@@ -148,8 +275,8 @@ jobs:
       GH_REPO: ${{ github.repository }}
       VERSION: ${{ needs.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
           pattern: package-*
           path: out
@@ -163,7 +290,7 @@ jobs:
       # GitHub signs where they were built; free in public repositories only
       - name: Attestation
         if: ${{ !github.event.repository.private }}
-        uses: actions/attest-build-provenance@v4
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
         with:
           subject-path: |
             out/FluxaCode-Setup.exe
@@ -192,3 +319,27 @@ jobs:
             gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Fluxa Code $VERSION" \
               --notes-file out/notes.md "${files[@]}"
           fi
+
+  # A person published the draft: the same files go to the public repository of the releases. They are
+  # read from the release and checked against the build's own attestation, so what is copied is what
+  # was built here. Never from a pull request, which this workflow doesn't run on.
+  publish-public-release:
+    name: Publish on PerfecSys_FC_Releases
+    if: github.event_name == 'release' && !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: public-release
+    permissions:
+      contents: read
+      attestations: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0  # main's history, to find the tag's commit in it
+          persist-credentials: false
+      - name: Check the release and copy it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLIC_TOKEN: ${{ secrets.FC_RELEASES_TOKEN }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: scripts/publish_public_release.sh "$TAG"

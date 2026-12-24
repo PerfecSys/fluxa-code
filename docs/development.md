@@ -136,17 +136,31 @@ the version's tag — never on a developer's computer:
 1. The version in `pyproject.toml` (and `uv lock`) and what's new in it in `.github/release-notes.md`, in
    both languages, committed.
 2. `git tag -a vX.Y.Z -m "Fluxa Code X.Y.Z"` and `git push origin vX.Y.Z` — the tag must match the
-   version, or the run stops.
-3. *Actions → Release* builds the Windows installer and the Linux package, checks each one (the packaged server answers, and only with the window's
-   secret; `install.sh` installs the package) and leaves a **draft** release with the files, their
+   version and be on a commit of `main`, or the run stops.
+3. *Actions → Release* builds the Windows installer, signed by PerfecSys LLC, and the Linux package, checks
+   each one (the packaged server answers, and only with the window's secret; `install.sh` installs the package;
+   the installer installs, with every program signed, and uninstalls) and leaves a **draft** release with the files, their
    `SHA256SUMS.txt` (the Windows installer also as `FluxaCode-Setup.exe`, a name that is the same in every
    version, for a page to link to) and, in a public repository, an attestation of where they were built.
 4. Before *Publish release*: download and install it; send the installer to
    [VirusTotal](https://www.virustotal.com) and put the link in the notes (there is a comment there
    saying where). A published release's files never change: a fix is a new version.
+5. *Publish release* also takes the same files to
+   [PerfecSys_FC_Releases](https://github.com/PerfecSys/PerfecSys_FC_Releases) (the
+   `publish-public-release` job), after checking each one's sum and attestation. A release there is never
+   replaced.
 
-*Actions → Release → Run workflow* makes the same build without a release — the files stay in the
-run's artifacts for 7 days, for a test. The notes come from `.github/release-notes.md`.
+*Actions → Release → Run workflow*, on `main`, makes the same build without a release, signed too — the
+files stay in the run's artifacts for 7 days, for a test. On another branch it stops at the signing. The notes
+come from `.github/release-notes.md`.
+
+**The signature** is Azure Artifact Signing's (account `PerfecSys`, profile `PerfecSys-Public`), made by
+`scripts/windows_signatures.ps1`: what PyInstaller leaves unsigned, the uninstaller and the installer; what
+comes signed by Microsoft or Python stays as it is. There is no password: Azure has to trust this repository's jobs in
+GitHub's `release` environment, which takes only `main` and `v*` tags and holds the three Azure ids as variables
+(`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`). The `public-release` environment, for `v*` tags
+only, holds `FC_RELEASES_TOKEN`, a token that only needs to write to PerfecSys_FC_Releases. An installer built on your
+computer is not signed.
 
 ## Development
 

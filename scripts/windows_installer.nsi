@@ -1,5 +1,7 @@
 ; The Fluxa Code installer for Windows, built by `scripts/build_windows.sh instalador`:
 ;   makensis -DVERSION=1.0.0 -DSRC=<the onedir folder> -DOUTFILE=<setup.exe> -DICON=<icon.ico>
+; and, in the release workflow, -DSIGN=<sign.cmd> (scripts/windows_signatures.ps1): it signs the uninstaller,
+; before it goes into the installer, and the installer. Without it (a local build) neither is signed.
 ;
 ; Per user and without admin rights, as VS Code's user installer: %LOCALAPPDATA%\Programs\Code
 ; Editor, a Start menu shortcut and an entry in Installed apps. The Explorer menu and the `cfx`
@@ -25,6 +27,10 @@ ManifestDPIAware true
 
 Name "${APP}"
 OutFile "${OUTFILE}"
+!ifdef SIGN  ; "= 0": a signature that fails stops the build
+  !uninstfinalize '"${SIGN}" "%1"' = 0
+  !finalize '"${SIGN}" "%1"' = 0
+!endif
 InstallDir "$LOCALAPPDATA\Programs\${APP}"
 InstallDirRegKey HKCU "${UNINST_KEY}" "InstallLocation"
 BrandingText "${APP} ${VERSION}"
