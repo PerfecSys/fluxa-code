@@ -1,37 +1,25 @@
 **Português** · [English](#english)
 
-## Fluxa Code 1.0.0
+## Fluxa Code 1.1.0
 
-A primeira versão pública do Fluxa Code: um editor de código leve, que roda no seu computador, com Git, terminal e os assistentes de IA que você já usa. Código aberto, sob a licença Apache 2.0.
+Esta versão é, na maior parte, para quem usa o editor numa empresa: ligar o Fluxa Code ao cofre leva um clique, e uma aprovação só vale para tudo. Para quem o usa sozinho, nada muda no dia a dia.
 
-**No editor**
+**Para empresas**
 
-- **Código:** destaque para cerca de 25 linguagens, autocompletar, erros marcados enquanto você digita, *Formatar* (`Shift+Alt+F`), vários cursores, dobrar código, buscar e substituir, *Ir para símbolo* (`Ctrl+Shift+O`) e editor dividido.
-- **Projeto:** árvore de arquivos com arrastar e soltar, *Abrir rápido* (`Ctrl+P`) e busca no projeto (`Ctrl+Shift+F`), que deixa de fora o que o git ignora e lê também arquivos em Windows-1252, como os CSV do Excel.
-- **Git** (`Ctrl+Shift+G`): diff, commit, histórico, branches, stash, blame e conflitos de merge resolvidos no próprio editor.
-- **Terminal integrado** (`` Ctrl+` ``): várias sessões, cada uma com o seu shell, e `F5` roda o arquivo aberto.
-- **WSL:** no Windows, abre projetos do Linux, como o Remote-WSL do VS Code.
-- **O que muda fora do editor:** a árvore e o Git se atualizam sozinhos, e um arquivo que você está editando pergunta antes de trocar o seu texto.
-- **Configurações:** português ou inglês, tema claro ou escuro, cor de destaque, atalhos de teclado e aviso de versão nova.
+- **Ligar com um clique:** a página *Instalar no meu computador* do Sear Steel abre o editor já com o endereço do cofre. O editor mostra o endereço e só se conecta depois do seu sim.
+- **Os endereços vêm do cofre:** o Portal e o servidor dos assistentes de cada pessoa chegam sozinhos, sem copiar arquivo para cada computador. O editor mostra o servidor dos assistentes e pergunta antes de usá-lo, e pergunta de novo se ele mudar.
+- **Uma aprovação só:** o editor aprovado no cofre entra no Portal e no servidor dos assistentes sem outra senha. A empresa pode pedir o código a cada abertura.
+- **As extensões da empresa numa lista:** na primeira vez, o editor mostra as que você pode ter, com as recomendadas já marcadas, e um botão o abre de novo com elas.
+- **Certificado da própria empresa:** o editor aceita os servidores cujo certificado vem de uma autoridade instalada no computador, como os navegadores.
 
-**Extensões** (grátis, cada uma instalada à parte)
+Os quatro primeiros precisam do Sear Steel 1.5.0; o Portal e o servidor dos assistentes, do Fluxa Enterprise 1.3.0. Com versões mais antigas, tudo continua como na 1.0.0.
 
-O editor vem sem nenhuma. Baixe o `.zip` das que quiser na [página das extensões](https://github.com/PerfecSys/fluxa-code-plugins/releases) e abra em *Configurações → Extensões → Instalar de um .zip*.
+**Corrigido**
 
-- **Claude Code** e **Codex:** o seu assistente, com o seu login e o seu plano, num painel ao lado do código. Cada edição e cada comando pedem licença, com o diff.
-- **LM Studio:** conversa com um modelo que roda no seu computador.
-- **Bancos de dados:** Oracle, PostgreSQL, MySQL/MariaDB, SQL Server e SQLite, com autocompletar de tabelas e colunas.
-- **Documentos:** qualquer `.md` vira uma página de processador de texto, e um `.docx` abre e volta como `.docx`.
-- **Leitura:** um modo de leitura para dislexia, com leitura em voz alta.
-- **Bíblia:** traduções abertas em português e inglês, o interlinear hebraico e grego, referências cruzadas e notas de estudo.
+- As telas de entrada aparecem no idioma escolhido no editor, e não no do sistema.
+- O texto, os campos e o botão das telas de entrada não ficam mais colados.
 
-**Para empresas** (opcional: nada disso se liga sozinho)
-
-- **Cofre:** em *Configurações → Cofre*, o editor se liga ao Sear Steel e recebe as conexões de banco de cada pessoa, sem que ela digite a senha do cofre no editor.
-- **Regras da empresa:** quais extensões podem ser usadas, se o terminal fica aberto e o que não pode ir numa mensagem a um assistente, como CPF, cartão, chaves e o que a empresa definir.
-- **Skills da empresa:** as instruções que ela escreve no cofre chegam ao assistente.
-- **Extensões da empresa:** em *Extensões → Disponíveis*, cada pessoa instala o que o Portal da empresa oferece.
-- **Assistente no servidor da empresa:** ele roda lá, e o projeto continua no computador da pessoa. Para editar um arquivo ou rodar um comando que muda algo, ele pede licença a ela. Enquanto o servidor não responde, a janela mostra que está esperando.
+**Para atualizar,** instale por cima da versão que você tem: as configurações e as extensões continuam.
 
 ## Instalar
 
@@ -67,38 +55,26 @@ Por conta própria, o editor só sai para a internet para perguntar por uma vers
 
 ## English
 
-### Fluxa Code 1.0.0
+### Fluxa Code 1.1.0
 
-The first public version of Fluxa Code: a light code editor that runs on your computer, with Git, a terminal and the AI assistants you already use. Open source, under the Apache 2.0 license.
+This version is mostly for people who use the editor at a company: linking Fluxa Code to the vault takes one click, and a single approval covers everything. If you use it on your own, nothing changes day to day.
 
-**In the editor**
+**For companies**
 
-- **Code:** highlighting for about 25 languages, autocomplete, errors marked as you type, *Format* (`Shift+Alt+F`), multiple cursors, code folding, find and replace, *Go to symbol* (`Ctrl+Shift+O`) and a split editor.
-- **Project:** a file tree with drag and drop, *Quick open* (`Ctrl+P`) and search in the project (`Ctrl+Shift+F`), which leaves out what git ignores and also reads files in Windows-1252, like Excel's CSV files.
-- **Git** (`Ctrl+Shift+G`): diff, commit, history, branches, stash, blame and merge conflicts resolved in the editor itself.
-- **Integrated terminal** (`` Ctrl+` ``): several sessions, each with its own shell, and `F5` runs the open file.
-- **WSL:** on Windows, it opens Linux projects, like VS Code's Remote-WSL.
-- **What changes outside the editor:** the tree and Git update by themselves, and a file you are editing asks before replacing your text.
-- **Settings:** Portuguese or English, light or dark theme, accent colour, keyboard shortcuts and a new-version notice.
+- **Linked with one click:** the *Install on my computer* page in Sear Steel opens the editor with the vault's address already in it. The editor shows the address and connects only after your yes.
+- **The addresses come from the vault:** the Portal and each person's assistants' server arrive by themselves, with no file to copy to each computer. The editor shows the assistants' server and asks before using it, and asks again if it changes.
+- **A single approval:** the editor approved in the vault enters the Portal and the assistants' server without another password. The company can ask for the code each time the editor opens.
+- **The company's extensions in one list:** the first time, the editor shows the ones you may have, with the recommended ones already checked, and one button reopens it with them.
+- **The company's own certificate:** the editor accepts servers whose certificate comes from an authority installed on the computer, as browsers do.
 
-**Extensions** (free, each one installed separately)
+The first four need Sear Steel 1.5.0; the Portal and the assistants' server need Fluxa Enterprise 1.3.0. With older versions, everything stays as in 1.0.0.
 
-The editor comes with none. Download the `.zip` of the ones you want from the [extensions page](https://github.com/PerfecSys/fluxa-code-plugins/releases) and open it in *Settings → Extensions → Install from a .zip*.
+**Fixed**
 
-- **Claude Code** and **Codex:** your assistant, with your sign-in and your plan, in a panel beside the code. Each edit and each command asks for your permission, with the diff.
-- **LM Studio:** chat with a model that runs on your computer.
-- **Databases:** Oracle, PostgreSQL, MySQL/MariaDB, SQL Server and SQLite, with autocomplete of tables and columns.
-- **Documents:** any `.md` becomes a word-processor page, and a `.docx` opens and goes back as a `.docx`.
-- **Reading:** a reading mode for dyslexia, with reading aloud.
-- **Bible:** open translations in Portuguese and English, the Hebrew and Greek interlinear, cross references and study notes.
+- The sign-in screens come in the language chosen in the editor, not the system's.
+- The text, the fields and the button of the sign-in screens are no longer stuck together.
 
-**For companies** (optional: none of it turns itself on)
-
-- **Vault:** in *Settings → Vault*, the editor connects to Sear Steel and gets each person's database connections, without the vault's password ever being typed in the editor.
-- **The company's rules:** which extensions may be used, whether the terminal is open, and what can't go in a message to an assistant, such as tax IDs, card numbers, keys and whatever the company defines.
-- **The company's skills:** the instructions it writes in the vault reach the assistant.
-- **The company's extensions:** in *Extensions → Available*, each person installs what the company's Portal offers.
-- **Assistant on the company's server:** it runs there, and the project stays on the person's computer. To edit a file or run a command that changes something, it asks for that person's permission. While the server doesn't answer, the window shows it is waiting.
+**To update,** install over the version you have: your settings and extensions stay.
 
 ### Install
 
