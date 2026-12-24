@@ -3,6 +3,7 @@ and the servers its vault names — against the vault of test_vault.py's, which 
 GET /api/editor/setup, as Sear Steel does."""
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -141,6 +142,12 @@ def test_a_link_to_the_machines_own_vault_goes_ahead(linked):
     assert client.post("/api/company/link").status_code == 200
 
 
+def _clean_env(home, **more):
+    """Nothing of this machine's settings; on Windows, what Python can't start its network without."""
+    system = {name: os.environ[name] for name in ("SYSTEMROOT",) if name in os.environ}
+    return {"PATH": "/usr/bin:/bin", "HOME": str(home), "USERPROFILE": str(home), "APPDATA": str(home), **system, **more}
+
+
 def test_nothing_else_in_a_links_command_line_is_read(tmp_path):
     """The arguments another Windows program got through with a link that has quotes in it."""
     script = ("import sys; sys.argv = ['x', 'fluxa-code://ligar/?cofre=https://cofre.test', '--integrate', '', '', "
@@ -149,14 +156,14 @@ def test_nothing_else_in_a_links_command_line_is_read(tmp_path):
               "desktop.windows_shell.unregister = desktop.windows_shell.register = lambda: print('INTEGRATED')\n"
               "desktop._start_workspace = stop; desktop.main()")
     done = subprocess.run([sys.executable, "-c", script], cwd=Path(__file__).parent.parent, capture_output=True, text=True,
-                          timeout=60, env={"PATH": "/usr/bin:/bin", "HOME": str(tmp_path), "CE_MANAGED": str(tmp_path / "m.json")})
+                          timeout=60, env=_clean_env(tmp_path, CE_MANAGED=str(tmp_path / "m.json")))
     assert done.stdout.strip() == "['x'] https://cofre.test", done.stderr
 
 
-def test_the_scheme_is_the_builds_own():
+def test_the_scheme_is_the_builds_own(tmp_path):
     assert windows_shell.SCHEME == "fluxa-code"
     done = subprocess.run([sys.executable, "-c", "import windows_shell; print(windows_shell.SCHEME)"], capture_output=True,
-                          text=True, cwd=Path(__file__).parent.parent / "backend", env={"PATH": "/usr/bin:/bin", "CE_APP_NAME": "FluxaCodeTeste"})
+                          text=True, cwd=Path(__file__).parent.parent / "backend", env=_clean_env(tmp_path, CE_APP_NAME="FluxaCodeTeste"))
     assert done.stdout.strip() == "fluxa-code-teste", done.stderr
     assert windows_shell.link_status() == {"supported": False, "enabled": False}
 
