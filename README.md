@@ -13,7 +13,7 @@ they want.
 
 - **Windows**: download `FluxaCode-Setup-<version>.exe` from the [latest release](https://github.com/PerfecSys/fluxa-code/releases/latest) and run it. It
   installs for you alone, with no administrator, and offers the desktop shortcut, the Explorer menu and
-  the `cfx` command. The installer has no code signature: the first time, Windows may warn (*More info →
+  the `cfx` command. It is signed by PerfecSys LLC. Windows may still warn about a new version (*More info →
   Run anyway*).
 - **Linux**: `curl -fsSL https://github.com/PerfecSys/fluxa-code/releases/latest/download/install.sh | sh`, with no `sudo`.
   To uninstall: `sh ~/.local/share/fluxa-code/current/install.sh --uninstall`.
