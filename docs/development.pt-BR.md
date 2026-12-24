@@ -137,17 +137,31 @@ partir da tag da versão — nunca no computador de quem desenvolve:
 1. A versão no `pyproject.toml` (e `uv lock`) e as novidades dela em `.github/release-notes.md`, nos dois
    idiomas, num commit.
 2. `git tag -a vX.Y.Z -m "Fluxa Code X.Y.Z"` e `git push origin vX.Y.Z` — a tag tem que bater com a
-   versão, senão a rotina para.
-3. *Actions → Release* monta o instalador do Windows e o pacote do Linux, confere cada um (o servidor empacotado responde, e só com a senha da janela;
-   o `install.sh` instala o pacote) e deixa um **rascunho** de release com os arquivos, o
+   versão e estar num commit do `main`, senão a rotina para.
+3. *Actions → Release* monta o instalador do Windows, assinado pela PerfecSys LLC, e o pacote do Linux, confere
+   cada um (o servidor empacotado responde, e só com a senha da janela; o `install.sh` instala o pacote; o
+   instalador instala, com todo programa assinado, e desinstala) e deixa um **rascunho** de release com os arquivos, o
    `SHA256SUMS.txt` (o instalador do Windows também como `FluxaCode-Setup.exe`, um nome igual em toda
    versão, para uma página apontar) e, com o repositório público, um atestado de onde foram montados.
 4. Antes de *Publish release*: baixe e instale; envie o instalador ao
    [VirusTotal](https://www.virustotal.com) e ponha o link nas notas (há um comentário lá dizendo
    onde). Os arquivos de uma release publicada nunca mudam: uma correção é uma versão nova.
+5. *Publish release* também leva os mesmos arquivos ao
+   [PerfecSys_FC_Releases](https://github.com/PerfecSys/PerfecSys_FC_Releases) (o job
+   `publish-public-release`), depois de conferir as somas e o atestado de cada um. Uma release de lá nunca
+   é trocada.
 
-*Actions → Release → Run workflow* faz a mesma montagem sem release — os arquivos ficam nos
-artefatos da execução por 7 dias, para teste. As notas vêm de `.github/release-notes.md`.
+*Actions → Release → Run workflow*, no `main`, faz a mesma montagem sem release, assinada também — os
+arquivos ficam nos artefatos da execução por 7 dias, para teste. Noutro branch, ela para na assinatura. As
+notas vêm de `.github/release-notes.md`.
+
+**A assinatura** é a do Azure Artifact Signing (conta `PerfecSys`, perfil `PerfecSys-Public`), feita por
+`scripts/windows_signatures.ps1`: o que o PyInstaller deixa sem assinatura, o desinstalador e o instalador; o
+que já vem assinado pela Microsoft ou pelo Python fica como está. Não há senha: o Azure confia nos jobs deste
+repositório no ambiente `release` do GitHub, que só aceita o `main` e as tags `v*` e guarda os três ids do Azure
+como variáveis (`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`). O ambiente `public-release`, só
+para tags `v*`, guarda o `FC_RELEASES_TOKEN`, que escreve só no PerfecSys_FC_Releases. O instalador montado
+no seu computador sai sem assinatura.
 
 ## Desenvolvimento
 
