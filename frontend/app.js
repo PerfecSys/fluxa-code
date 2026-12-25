@@ -1610,6 +1610,7 @@ function App() {
           h(TerminalPanel, {
             key: config.workspaceRoot || "none", visible: terminalOpen, onClose: () => setTerminalOpen(false),
             shell: config.terminalShell, fontSize: config.terminalFontSize,
+            isCommandKey: (e) => ["terminal", "new-terminal"].includes(bindings.byChord[chordOf(e)]),
             onShellChange: (terminalShell) => saveConfig({ terminalShell }).catch((err) => toast.error(err.message)),
           }),
         ),
