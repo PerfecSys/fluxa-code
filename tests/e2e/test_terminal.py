@@ -166,3 +166,29 @@ def test_f5_after_a_save_that_failed_runs_nothing(page, server):
     page.unroute("**/api/fs/file?path=velho.sh")
     page.keyboard.press("F5")
     _shown(page, "novo-4")
+
+
+def test_a_changed_shortcut_closes_the_terminal_from_inside_it(page, server):
+    """Ctrl+J is a character for the shell (a line feed): xterm kept it, and only the first press,
+    from the code, worked."""
+    keys = {"terminal": "Ctrl+J", "new-terminal": "Ctrl+Alt+K"}
+    assert page.request.put("/api/config", data={"keybindings": keys}).ok
+    try:
+        reload(page)
+        page.keyboard.press("Control+j")
+        page.wait_for_selector(".ce-terminal-body .xterm-rows")
+        page.keyboard.type("echo pronto-$((40+2))\n")  # the focus is in the shell
+        _shown(page, "pronto-42")
+        page.keyboard.press("Control+Alt+k")
+        page.wait_for_function("document.querySelectorAll('.ce-terminal-tab').length === 2")
+        page.keyboard.type("echo segundo-$((40+3))\n")
+        _shown(page, "segundo-43")
+        page.keyboard.press("Control+p")  # any other key stays the shell's
+        page.wait_for_timeout(300)
+        assert page.locator(".ce-quickopen").count() == 0
+        page.keyboard.press("Control+j")
+        page.wait_for_selector(".ce-terminal-region.ce-terminal-hidden", state="attached")
+        page.keyboard.press("Control+j")
+        page.wait_for_selector(".ce-terminal-region:not(.ce-terminal-hidden)")
+    finally:
+        page.request.put("/api/config", data={"keybindings": {}})

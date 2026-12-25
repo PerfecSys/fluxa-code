@@ -97,7 +97,7 @@ function TerminalSession({ id, shell, shown, fontSize, runtime, pending, onKeyDo
     });
     const fit = new window.FitAddon.FitAddon();
     term.loadAddon(fit);
-    // The dock's shortcuts (Ctrl+Shift+`) are not for the shell.
+    // The dock's shortcuts and the terminal's own commands' keys are not for the shell.
     term.attachCustomKeyEventHandler((e) => !(e.type === "keydown" && onKeyDown(e)));
     term.open(containerRef.current);
     try { fit.fit(); } catch { /* opened hidden: fitted when shown */ }
@@ -184,7 +184,9 @@ function TerminalSession({ id, shell, shown, fontSize, runtime, pending, onKeyDo
   return h("div", { className: `ce-terminal-body${shown ? "" : " ce-terminal-body-hidden"}`, ref: containerRef });
 }
 
-export function TerminalPanel({ visible, onClose, shell = "", onShellChange, fontSize = 13 }) {
+// isCommandKey(e): the key is the window's for the terminal itself (show/hide it, a new one), as
+// Settings → Shortcuts has them now.
+export function TerminalPanel({ visible, onClose, shell = "", onShellChange, fontSize = 13, isCommandKey }) {
   const { t } = useI18n();
   const [shells, setShells] = useState([]);
   const [sessions, setSessions] = useState([]); // [{ id, n, shell }]
@@ -197,7 +199,7 @@ export function TerminalPanel({ visible, onClose, shell = "", onShellChange, fon
   // "shown with no session" effect must not start one meanwhile.
   const closedAll = useRef(false);
   const latest = useRef({}); // the render's values for the module-level handlers
-  latest.current = { sessions, activeId, shell, visible };
+  latest.current = { sessions, activeId, shell, visible, isCommandKey };
 
   useEffect(() => {
     let cancelled = false;
@@ -280,6 +282,10 @@ export function TerminalPanel({ visible, onClose, shell = "", onShellChange, fon
     return () => { dock = null; };
   }, [newSession]);
 
+  // From inside an xterm: also what app.js does by itself, once the event gets to the window.
+  // xterm would keep the keys that mean something to a shell (Ctrl+J, F7…).
+  const onTerminalKey = useCallback((e) => onKeyDown(e) || !!latest.current.isCommandKey?.(e), [onKeyDown]);
+
   const shellValue = shells.some((s) => s.id === shell) ? shell : shells[0]?.id;
 
   return h("div", { className: "ce-terminal-panel", onKeyDown },
@@ -332,7 +338,7 @@ export function TerminalPanel({ visible, onClose, shell = "", onShellChange, fon
       fontSize,
       runtime,
       pending: pendingBySession,
-      onKeyDown,
+      onKeyDown: onTerminalKey,
     })),
   );
 }

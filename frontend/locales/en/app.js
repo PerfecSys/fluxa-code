@@ -114,6 +114,7 @@ export default {
   "cmd.gitBlame": "Git: line authors (blame)",
   "cmd.gitClone": "Git: clone repository…",
   "app.conflictResolved": "{path} marked as resolved.",
+  "app.conflictChanged": "{path} changed on disk: this is its text now. Check it before marking it as resolved.",
   "cmd.newTerminal": "New terminal",
   "app.runNothing": "Open a file to run it.",
   "app.runUnknown": "I don't know how to run a .{ext}. Use the terminal.",

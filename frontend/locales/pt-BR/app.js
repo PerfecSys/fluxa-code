@@ -114,6 +114,7 @@ export default {
   "cmd.gitBlame": "Git: autoria das linhas (blame)",
   "cmd.gitClone": "Git: clonar repositório…",
   "app.conflictResolved": "{path} marcado como resolvido.",
+  "app.conflictChanged": "{path} mudou no disco: este é o texto de agora. Confira antes de marcar como resolvido.",
   "cmd.newTerminal": "Novo terminal",
   "app.runNothing": "Abra um arquivo para executar.",
   "app.runUnknown": "Não sei executar um .{ext}. Rode no terminal.",
