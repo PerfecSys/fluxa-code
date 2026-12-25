@@ -612,6 +612,7 @@ function App() {
     await decideWithDisk(path, mtime);
   }, [toast, decideWithDisk, patchFile]);
 
+  const checkDiskRef = useRef(null); // looks at the disk now, not at the next turn
   useEffect(() => {
     if (!config?.workspaceRoot) return;
     let busy = false;
@@ -642,9 +643,10 @@ function App() {
         busy = false;
       }
     };
+    checkDiskRef.current = check;
     const timer = setInterval(check, 4000);
     window.addEventListener("focus", check);
-    return () => { clearInterval(timer); window.removeEventListener("focus", check); };
+    return () => { checkDiskRef.current = null; clearInterval(timer); window.removeEventListener("focus", check); };
   }, [config?.workspaceRoot, loadTree, externalChange]);
 
   // …and what git sees: a file edited, staged or committed outside changes no folder, so the tree
@@ -652,6 +654,8 @@ function App() {
   // answer takes, the longer until the next question.
   const gitStatusRef = useRef(gitStatus);
   gitStatusRef.current = gitStatus;
+  // git sees something else (a merge, a stash, a checkout): the open files may be others too
+  useEffect(() => { checkDiskRef.current?.(); }, [gitStatus?.stamp]);
   useEffect(() => {
     if (!config?.workspaceRoot) return;
     let timer = null;
@@ -760,9 +764,16 @@ function App() {
     return turn;
   }, [saveNow]);
 
-  // "Mark resolved" in the editor's conflict bar: the file goes to disk, then to the index.
+  // "Mark resolved" in the editor's conflict bar: the file goes to disk, then to the index — if the
+  // disk has the text shown here. A clean file may be behind it: git has just written the conflict there.
   const resolveConflict = useCallback(async (path) => {
     if (!(await handleSave(path, { silent: true }))) return; // what goes to the index is what is on disk
+    const answer = await decideWithDisk(path);
+    const file = openFilesRef.current.find((f) => f.path === path);
+    const clean = !!file && file.content === file.originalContent;
+    if (answer === "disk") toast.info(t("app.conflictChanged", { path }));
+    else if (answer === null && clean) toast.error(t("app.openFailed")); // no answer from the server, or not text anymore
+    if (answer !== "same" && !(answer === "mine" && clean)) return; // "mine" and clean: gone from the disk
     try {
       const res = await fetch("/api/git/stage", {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paths: [path] }),
@@ -773,7 +784,7 @@ function App() {
       toast.error(err.message);
     }
     setGitTick((t) => t + 1);
-  }, [handleSave, toast]);
+  }, [handleSave, decideWithDisk, toast]);
 
   // Auto-save: quiet save of every dirty tab ~1.2s after the last edit.
   // Any change to openFiles resets the timer, so it fires when typing pauses.

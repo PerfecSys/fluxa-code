@@ -81,6 +81,55 @@ def test_mark_resolved_stops_when_the_file_was_not_saved(page, server):
     page.wait_for_function("!document.querySelector('.ce-git-operation')")
 
 
+def _merge_with_the_file_open(page, server, branch: str) -> None:
+    """a.txt open, as it was before a merge that leaves it with a conflict."""
+    if not (server.root / ".git").exists():  # run alone
+        diverged_repo(server)
+    server.git("checkout", "-qb", branch)
+    (server.root / "a.txt").write_text(f"linha 1\ndo {branch}\nlinha 3\n", encoding="utf-8")
+    server.git("commit", "-qam", f"no {branch}")
+    server.git("checkout", "-q", "main")
+    (server.root / "a.txt").write_text(f"linha 1\nantes do {branch}\nlinha 3\n", encoding="utf-8")
+    server.git("commit", "-qam", f"antes do {branch}")
+    reload(page)
+    page.click("text=a.txt")
+    page.wait_for_selector(".CodeMirror")
+    page.keyboard.press("Control+Shift+g")
+    page.wait_for_selector(".ce-git-branch")
+    page.click('.ce-git-tools button[aria-label="Mais ações"]')
+    page.click(".ce-fit-menu >> text=Mesclar branch no atual…")
+    page.click(f".ce-fit-menu >> text={branch}")
+    page.click('.m-dialog .ce-dialog-actions button:has-text("Confirmar")')
+
+
+def test_mark_resolved_looks_at_the_disk_before_the_index(page, server):
+    """The open file's text is still the one from before the merge: the button said there were no
+    markers, and put them in the index."""
+    page.route("**/api/fs/stat", lambda route: route.abort())  # the tab doesn't hear of the disk by itself
+    _merge_with_the_file_open(page, server, "quinto")
+    page.wait_for_selector(".ce-conflict-bar.is-resolved")
+    page.click('.ce-conflict-bar button:has-text("Marcar resolvido")')
+    page.wait_for_selector(".ce-conflict-actions")  # the two sides are here now
+    page.wait_for_selector("[class*=toast]:has-text('mudou no disco')")
+    assert server.git("diff", "--name-only", "--diff-filter=U").split() == ["a.txt"]  # still a conflict
+    page.click(".ce-conflict-actions .ce-conflict-btn-ours")
+    page.wait_for_selector(".ce-conflict-bar.is-resolved")
+    page.click('.ce-conflict-bar button:has-text("Marcar resolvido")')
+    page.wait_for_function("!document.querySelector('.ce-git-operation.has-conflicts')")
+    assert server.git("show", ":a.txt") == "linha 1\nantes do quinto\nlinha 3\n"
+    server.git("merge", "--abort")
+
+
+def test_an_open_file_shows_the_conflict_as_soon_as_git_does(page, server):
+    """Not at the next look at the disk, up to 4 s later."""
+    page.add_init_script("const every = window.setInterval;"
+                         "window.setInterval = (run, ms, ...rest) => (ms === 4000 ? 0 : every(run, ms, ...rest));")
+    _merge_with_the_file_open(page, server, "sexto")
+    page.wait_for_selector(".ce-conflict-actions", timeout=5000)
+    assert "1 conflito" in page.inner_text(".ce-conflict-bar")
+    server.git("merge", "--abort")
+
+
 def test_the_blame_column_names_the_authors_and_opens_the_commit(page, server):
     page.click("text=a.txt")
     page.wait_for_selector(".CodeMirror")
