@@ -4,6 +4,7 @@ as Sear Steel does."""
 
 import json
 import os
+from pathlib import Path
 
 import httpx
 import pytest
@@ -1073,3 +1074,51 @@ def test_a_ticket_is_only_for_the_address_the_editor_is_going_to(editor, monkeyp
     served.keys.clear()
     assert vault.ask_ticket("assistants", "https://a.test/ana") is None
     assert not vault.connected()  # the key itself was refused
+
+
+# --- the file, busy for a moment (Windows: another window or the antivirus has it open) -----------
+
+@pytest.fixture
+def kept(tmp_path, monkeypatch):
+    """A vault.json with a key, on a system that refuses a busy file; `busy(name, times)` makes
+    that Path method be refused so many times."""
+    monkeypatch.setattr(config_store, "CONFIG_PATH", tmp_path / "config.json")
+    vault._save({"url": URL, "token": "sse-1"})
+    monkeypatch.setattr(vault, "BUSY_REFUSES", True)
+    monkeypatch.setattr(vault, "BUSY_WAIT", 0)
+
+    def busy(name, times):
+        real, left = getattr(Path, name), [times]
+
+        def refused(self, *args, **kwargs):
+            if left[0] and self.parent == tmp_path:
+                left[0] -= 1
+                raise PermissionError(13, "Access is denied", str(self))
+            return real(self, *args, **kwargs)
+
+        monkeypatch.setattr(Path, name, refused)
+
+    return tmp_path / "vault.json", busy
+
+
+def test_saving_waits_for_whoever_is_reading_the_file(kept):
+    path, busy = kept
+    busy("replace", 2)
+    vault._save({**vault._load(), "policy": {"version": "2"}})
+    assert json.loads(path.read_text()) == {"url": URL, "token": "sse-1", "policy": {"version": "2"}}
+
+
+def test_a_busy_file_is_not_taken_for_an_empty_one(kept):
+    path, busy = kept
+    busy("read_text", 2)
+    vault._save({**vault._load(), "policy": {"version": "2"}})  # as policy() does
+    assert json.loads(path.read_text())["token"] == "sse-1"
+
+
+def test_a_file_that_stays_busy_is_an_error_and_leaves_no_key_behind(kept):
+    path, busy = kept
+    busy("replace", vault.BUSY_TRIES)
+    with pytest.raises(PermissionError):
+        vault._save({"url": URL, "token": "sse-2"})
+    assert json.loads(path.read_text())["token"] == "sse-1"
+    assert [f.name for f in path.parent.iterdir()] == ["vault.json"]
