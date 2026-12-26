@@ -1,16 +1,20 @@
 **Português** · [English](#english)
 
-## Fluxa Code 1.1.2
+## Fluxa Code 1.1.3
 
-**Atualize: esta versão corrige uma falha de segurança.** Um documento preparado por alguém mal-intencionado podia usar um link para agir no editor. Agora um arquivo do projeto nunca é tratado como parte do editor.
+**Reforços de segurança.** Se você ainda não tem a 1.1.2, atualize: ela corrigiu uma falha de segurança ([o que mudou nela](https://github.com/PerfecSys/fluxa-code/releases/tag/v1.1.2)).
 
-Se você usa a extensão **Leitura**, instale também a [Leitura 1.0.1](https://github.com/PerfecSys/fluxa-code-plugins/releases/tag/leitura-v1.0.1).
+**Mudou**
 
-**Corrigido**
+- **Páginas do editor:** só rodam os scripts do próprio editor e das extensões instaladas, e não abrem dentro de outro site.
+- **Bibliotecas:** três foram atualizadas para versões sem falhas conhecidas.
 
-- **Ligado ao cofre da empresa, no Windows:** o editor podia mostrar um erro ou perder a ligação com o cofre quando duas partes dele usavam o mesmo arquivo ao mesmo tempo.
-- **Terminal:** o atalho trocado para Ctrl + uma letra agora também fecha o terminal, e não só abre.
-- **Git:** *Marcar resolvido* confere o arquivo no disco antes, para não aceitar um conflito que ainda está lá.
+**Para empresas que servem o editor pela rede**
+
+- **Entrada com senha:** quem erra a senha várias vezes espera sozinho, sem deixar os outros de fora. Atrás de um proxy, configure antes o `FORWARDED_ALLOW_IPS` ([como fazer](https://github.com/PerfecSys/fluxa-code/blob/main/docs/company.pt-BR.md)).
+- **Lista de rotas:** `/docs`, `/redoc` e `/openapi.json` não existem mais.
+
+**Para quem escreve extensões:** a tela da extensão não pode usar `eval`, script escrito no HTML nem script de outro site ([as regras](https://github.com/PerfecSys/fluxa-code/blob/main/docs/development.pt-BR.md)).
 
 **Para atualizar,** instale por cima da versão que você tem: as configurações e as extensões continuam.
 
@@ -47,17 +51,21 @@ Por conta própria, o editor só sai para a internet para perguntar por uma vers
 
 ## English
 
-### Fluxa Code 1.1.2
+### Fluxa Code 1.1.3
 
-**Please update: this version fixes a security flaw.** A document prepared by someone with bad intentions could use a link to act on the editor. A project's file is now never treated as part of the editor.
+**Security hardening.** If you don't have 1.1.2 yet, please update: it fixed a security flaw ([what changed in it](https://github.com/PerfecSys/fluxa-code/releases/tag/v1.1.2)).
 
-If you use the **Reading** extension (Leitura), also install [Reading 1.0.1](https://github.com/PerfecSys/fluxa-code-plugins/releases/tag/leitura-v1.0.1).
+**Changed**
 
-**Fixed**
+- **The editor's pages** run only the scripts of the editor and of the installed extensions, and don't open inside another site.
+- **Libraries:** three were updated to versions with no known flaws.
 
-- **Connected to a company's vault, on Windows:** the editor could show an error or lose its connection to the vault when two parts of it used the same file at once.
-- **Terminal:** a shortcut changed to Ctrl + a letter now closes the terminal too, instead of only opening it.
-- **Git:** *Mark resolved* checks the file on disk first, so a conflict still there isn't accepted.
+**For companies that serve the editor over the network**
+
+- **Signing in with a password:** whoever gets it wrong several times waits alone, without locking the others out. Behind a proxy, set `FORWARDED_ALLOW_IPS` first ([how to](https://github.com/PerfecSys/fluxa-code/blob/main/docs/company.md)).
+- **List of routes:** `/docs`, `/redoc` and `/openapi.json` are gone.
+
+**For extension authors:** an extension's page can't use `eval`, a script written in the HTML or a script from another site ([the rules](https://github.com/PerfecSys/fluxa-code/blob/main/docs/development.md)).
 
 **To update,** install over the version you have: your settings and extensions stay.
 
