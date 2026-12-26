@@ -117,9 +117,23 @@ def test_an_answer_of_the_api_is_data_and_never_a_page_of_the_editor(client):
     for path in ("/api/file", "/api/ping", "/api/none"):
         headers = client.get(path).headers
         assert (headers["content-security-policy"], headers["x-content-type-options"]) == ("sandbox", "nosniff")
+        assert "cache-control" not in headers  # the page may not read it to its end: guard.DATA_ONLY
     own = client.get("/api/file", params={"own": True}).headers  # one that says its own
     assert own.get_list("content-security-policy") == ["default-src 'none'"] and own["x-content-type-options"] == "nosniff"
-    assert "content-security-policy" not in client.get("/page").headers  # the editor's own page
+
+
+def test_a_page_runs_the_servers_own_scripts_alone_and_in_no_other_sites_frame(client, locked):
+    for headers in (client.get("/page").headers, locked.get("/page").headers):  # the second is refused: no less
+        rules = dict(rule.strip().split(" ", 1) for rule in headers["content-security-policy"].split(";"))
+        assert rules["script-src"] == rules["frame-ancestors"] == rules["default-src"] == "'self'"
+        assert (headers["x-frame-options"], headers["x-content-type-options"]) == ("SAMEORIGIN", "nosniff")
+        assert "cache-control" not in headers  # the editor's scripts and styles are kept, as before
+
+
+def test_the_editor_doesnt_publish_its_routes():
+    import main  # the whole application
+
+    assert not {"/docs", "/redoc", "/openapi.json"} & {getattr(route, "path", "") for route in main.app.routes}
 
 
 # --- the run's secret --------------------------------------------------------------------

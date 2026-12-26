@@ -27,6 +27,9 @@ Uma extensão é uma pasta com um `plugin.json` — JavaScript ES puro e, se qui
   para um tipo de arquivo, comandos da paleta, botões no cabeçalho do editor, painéis ao lado dele e
   o que fazer ao abrir um arquivo (a lista completa está em `frontend/plugins.js`). `ctx.app` dá a
   pasta aberta, os arquivos, `openFile`, `toast`, `prompt`, `confirm`…
+- a tela dela segue as regras do editor (`PAGES`, em `backend/guard.py`): os scripts vêm da pasta da
+  extensão — nenhum escrito no HTML, nenhum `eval`, nenhum de outro site —, e o que ela precisa da
+  internet, o `backend.py` dela pede.
 - `"claude": "pasta"` no `plugin.json` aponta um plugin do Claude Code (`.claude-plugin/plugin.json` e
   `skills/<nome>/SKILL.md`) que vai para o Claude Code do editor com `--plugin-dir` — como as skills dos
   Bancos.
