@@ -55,10 +55,11 @@ As grátis estão nas [releases do fluxa-code-plugins](https://github.com/Perfec
 ## Fluxa Enterprise
 
 A parte para empresas, licenciada à parte, por contrato comercial, instalada como extensões:
-**Relatórios** (impressos, em PDF, Excel, Word ou HTML), **Formulários** (telas de cadastro), **o
-Portal** (um servidor com login, em Docker, que é também a loja de extensões da empresa) e a conversão
-do **Oracle Forms e Reports**. Numa empresa com ele, as extensões vêm do Portal, em *Configurações →
-Extensões → Disponíveis*.
+**Relatórios** (impressos, em PDF, Excel, Word ou HTML), **Formulários** (telas de cadastro), **Painéis**
+(BI: indicadores com meta, gráficos e tabelas, montados com o mouse), **o Portal** (um servidor com
+login, em Docker, que é também a loja de extensões da empresa) e a conversão do **Oracle Forms e
+Reports**. Numa empresa com ele, as extensões vêm do Portal, em *Configurações → Extensões →
+Disponíveis*.
 
 ## Cofre da empresa
 

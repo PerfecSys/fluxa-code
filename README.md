@@ -56,10 +56,10 @@ The free ones are in [fluxa-code-plugins' releases](https://github.com/PerfecSys
 ## Fluxa Enterprise
 
 The part for companies, licensed apart under a commercial contract, installed as extensions:
-**Reports** (printed, as PDF, Excel, Word or HTML), **Forms** (data-entry screens), **the Portal** (a
-server with login, in Docker, that is the company's extension store too) and the conversion from
-**Oracle Forms and Reports**. In a company with it, the extensions come from the Portal, in *Settings →
-Extensions → Available*.
+**Reports** (printed, as PDF, Excel, Word or HTML), **Forms** (data-entry screens), **Dashboards** (BI:
+indicators with goals, charts and tables, built with the mouse), **the Portal** (a server with login, in
+Docker, that is the company's extension store too) and the conversion from **Oracle Forms and Reports**.
+In a company with it, the extensions come from the Portal, in *Settings → Extensions → Available*.
 
 ## The company's vault
 

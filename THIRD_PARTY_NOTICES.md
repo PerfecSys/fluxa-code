@@ -8,7 +8,7 @@ in the packages.
 
 | Component | Version | License | Where |
 |---|---|---|---|
-| [FluxaWay](https://github.com/skysegbr/FluxaWay) | 0.26.0 | MIT | `frontend/dist/` |
+| [FluxaWay](https://github.com/skysegbr/FluxaWay) | 0.27.0 | MIT | `frontend/dist/` |
 | [CodeMirror](https://codemirror.net/5/) | 5.65.18 | MIT | `frontend/assets/codemirror/` |
 | [Prettier](https://prettier.io/) | 3.9.10 | MIT | `frontend/assets/prettier/` |
 | [JSHint](https://jshint.com/) (with lodash inside) | — | MIT | `frontend/assets/jshint/` |
