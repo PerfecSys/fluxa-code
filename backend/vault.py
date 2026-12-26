@@ -109,6 +109,7 @@ import sys
 import threading
 import time
 from collections import deque
+from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Literal
@@ -137,6 +138,10 @@ SKILL_NAME, SKILL_LINE, SKILL_TEXT = 40, 200, 20_000  # and how long each part i
 EVENTS_KEPT = 500     # what the assistants did, waiting to go (the oldest give way)
 EVENTS_BATCH = 100    # the most the vault takes at once
 EVENTS_EVERY = 15     # seconds between sendings
+# Windows refuses to replace a file someone is reading, and to open one being replaced: another
+# window of the editor, another request, the antivirus. It is a matter of milliseconds.
+BUSY_REFUSES = os.name == "nt"
+BUSY_TRIES, BUSY_WAIT = 50, 0.02  # a second in all
 log = logging.getLogger("vault")
 
 # No rule at all: an editor with no vault, as the free editor is.
@@ -178,9 +183,21 @@ def _path() -> Path:
     return Path(config_store.CONFIG_PATH).with_name("vault.json")
 
 
+def _when_free(act: Callable[[], Any]) -> Any:
+    """act(), again while Windows says the file is busy; what it raises after that is for real."""
+    for _ in range(BUSY_TRIES - 1 if BUSY_REFUSES else 0):
+        try:
+            return act()
+        except PermissionError:
+            time.sleep(BUSY_WAIT)
+    return act()
+
+
 def _load() -> dict[str, Any]:
+    """What is kept. A busy file is waited for: taken for an empty one, the next _save() would
+    write it without the key."""
     try:
-        data = json.loads(_path().read_text(encoding="utf-8"))
+        data = json.loads(_when_free(lambda: _path().read_text(encoding="utf-8")))
     except (OSError, ValueError):
         return {}
     return data if isinstance(data, dict) else {}
@@ -194,11 +211,15 @@ def _save(data: dict[str, Any]) -> None:
         _skill_texts.clear()
     path = _path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(f".{os.getpid()}.tmp")  # one per window's process
-    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
-    if os.name != "nt":
-        tmp.chmod(0o600)  # its key: only the user
-    tmp.replace(path)
+    tmp = path.with_suffix(f".{os.getpid()}-{threading.get_ident()}.tmp")  # one per window's process, and request
+    try:
+        tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+        if os.name != "nt":
+            tmp.chmod(0o600)  # its key: only the user
+        _when_free(lambda: tmp.replace(path))
+    except OSError:
+        tmp.unlink(missing_ok=True)  # it has the key
+        raise
     _listing = None
 
 
