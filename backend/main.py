@@ -30,7 +30,8 @@ async def lifespan(_: FastAPI):
     vault.flush()  # what the assistants did and the vault hasn't heard yet
 
 
-app = FastAPI(title="Fluxa Code", lifespan=lifespan)
+# no /docs nor /openapi.json: a served editor (access.py) would show its routes to whoever arrives
+app = FastAPI(title="Fluxa Code", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(remote.Proxy)  # the assistants that run on the company's server (remote.py) — inside the guard
 app.add_middleware(guard.Guard)  # only the editor's own window gets in (guard.py)
 app.add_middleware(i18n.LanguageMiddleware)  # the language of the messages (i18n.t) — around the guard's too

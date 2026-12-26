@@ -27,6 +27,9 @@ An extension is a folder with a `plugin.json` — plain ES JavaScript and, if yo
   type, palette commands, buttons in the editor's header, panels beside it and what to do when a file
   opens (the full list is in `frontend/plugins.js`). `ctx.app` gives the open folder, the files,
   `openFile`, `toast`, `prompt`, `confirm`…
+- its page runs under the editor's rules (`PAGES`, in `backend/guard.py`): scripts come from the extension's
+  own folder — none written in the HTML, no `eval`, none from another site — and what it needs from the
+  internet, its `backend.py` asks for.
 - `"claude": "folder"` in `plugin.json` points at a Claude Code plugin (`.claude-plugin/plugin.json`
   and `skills/<name>/SKILL.md`) that goes to the editor's Claude Code with `--plugin-dir` — as the
   Databases' skills do.

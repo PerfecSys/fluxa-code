@@ -81,11 +81,18 @@ class Server:
         return subprocess.run(["git", "-C", str(self.root), *args], check=True, capture_output=True, text=True).stdout
 
 
+# The editor as main.py makes it, its pages' rules (backend/guard.py: PAGES) loosened by one word:
+# Playwright's wait_for_function evaluates a text in the page. test_page_rules.py runs under the real ones.
+WITH_EVAL = """import sys, guard, uvicorn
+guard.PAGES = tuple((name, value.replace(b"script-src 'self'", b"script-src 'self' 'unsafe-eval'")) for name, value in guard.PAGES)
+uvicorn.run("main:app", host="127.0.0.1", port=int(sys.argv[1]))"""
+
+
 @pytest.fixture(scope="module")
 def server(request, tmp_path_factory):
     """A test module may set SERVER_CONFIG (extra config.json keys), SERVER_ENV (extra
-    environment) and SERVER_STORAGE (what the window keeps, empty by default)
-    at module level."""
+    environment), SERVER_STORAGE (what the window keeps, empty by default) and
+    REAL_RULES (True: the pages' rules as they are) at module level."""
     tmp = tmp_path_factory.mktemp("editor")
     root = tmp / "ws"
     root.mkdir()
@@ -108,8 +115,9 @@ def server(request, tmp_path_factory):
     }
     log = (tmp / "server.log").open("w")
     proc = subprocess.Popen(
-        [sys.executable, "-m", "uvicorn", "main:app", "--host", "127.0.0.1", "--port", str(port)],
-        cwd=BACKEND, env=env, stdout=log, stderr=subprocess.STDOUT,
+        [sys.executable, "-m", "uvicorn", "main:app", "--host", "127.0.0.1", "--port", str(port)]
+        if getattr(request.module, "REAL_RULES", False) else [sys.executable, "-c", WITH_EVAL, str(port)],
+        cwd=BACKEND, env={**env, "PYTHONPATH": str(BACKEND)}, stdout=log, stderr=subprocess.STDOUT,
     )
     try:
         wait_http(f"http://127.0.0.1:{port}/api/config", token)
@@ -130,6 +138,8 @@ def page(browser, server):
     pg = context.new_page()
     errors: list[str] = []
     pg.on("pageerror", lambda e: errors.append(str(e)))
+    # what the page's own rules refused (backend/guard.py: PAGES): something of the editor's is broken
+    pg.on("console", lambda m: errors.append(m.text) if "Content Security Policy" in m.text else None)
     pg.goto(f"{server.url}/?token={server.token}")  # as desktop.py opens the window: the secret goes to a cookie
     pg.wait_for_selector(".ce-sidebar-tab", timeout=15000)
     assert "token" not in pg.url

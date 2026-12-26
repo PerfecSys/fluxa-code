@@ -19,7 +19,9 @@ request and websocket must:
 
 And nothing under /api is ever a page of the editor's: its answers are data, and among them the
 project's own files as they are (GET /api/fs/raw, an extension's images). Opened as a page, one
-is shown with no script and no origin (DATA_ONLY) — an answer with a Content-Security-Policy of its own keeps it.
+is shown with no script and no origin (DATA_ONLY). The editor's own pages, and the extensions', run
+only the scripts this server serves, and no other site shows them in a frame (PAGES). An answer with
+one of these headers of its own keeps it.
 
 The dev server (desktop.py --server-only) has a secret only when CE_TOKEN gives one; the
 other two checks always hold. POST /api/mcp and /api/mcp/prompt check a token of their own (the
@@ -46,7 +48,17 @@ LOCAL_HOSTS = {"127.0.0.1", "localhost", "[::1]"}
 OWN_TOKEN = {"/api/mcp", "/api/mcp/prompt"}  # routes that check a token of their own
 # Popped: the terminal, git and Claude Code are this process's children, and none needs it.
 TOKEN: str | None = os.environ.pop("CE_TOKEN", None) or None
-DATA_ONLY = ((b"content-security-policy", b"sandbox"), (b"x-content-type-options", b"nosniff"))
+ALL = ((b"x-content-type-options", b"nosniff"), (b"referrer-policy", b"same-origin"), (b"x-frame-options", b"SAMEORIGIN"))
+DATA_ONLY = ((b"content-security-policy", b"sandbox"), *ALL)
+# no Cache-Control: no-store here: an answer with it that the page doesn't read to its end (a file that is
+# gone, a setting saved) never counts as finished, so the page is never idle (what tests and tools wait for)
+# a document's pictures may be anywhere on the web; styles are written by the components themselves;
+# a printed page and a report's preview are frames of the editor's own (srcdoc), under these same rules
+PAGES = ((b"content-security-policy",
+          b"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+          b"img-src 'self' data: blob: https: http:; font-src 'self' data:; media-src 'self' data: blob:; "
+          b"connect-src 'self'; frame-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; "
+          b"base-uri 'self'; form-action 'self'; frame-ancestors 'self'"), *ALL)
 _tickets: set[str] = set()  # signed()'s, each good for one first page
 
 
@@ -95,8 +107,8 @@ class Guard:
     async def __call__(self, scope, receive, send):
         if scope["type"] not in ("http", "websocket"):
             return await self.app(scope, receive, send)
-        if scope["type"] == "http" and scope["path"].startswith("/api/"):
-            send = _data_only(send)
+        if scope["type"] == "http":
+            send = _with(DATA_ONLY if scope["path"].startswith("/api/") else PAGES, send)
         headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope.get("headers") or []}
         host = headers.get("host", "")
         origin = headers.get("origin")
@@ -131,13 +143,13 @@ class Guard:
         return await self.app(scope, receive, send)
 
 
-def _data_only(send):
-    """The answer with DATA_ONLY's headers, each where it has none of its own."""
+def _with(headers, send):
+    """The answer with these headers, each where it has none of its own."""
     async def sending(message):
         if message["type"] == "http.response.start":
             given = list(message.get("headers") or [])
             names = {name.lower() for name, _ in given}
-            message = {**message, "headers": given + [h for h in DATA_ONLY if h[0] not in names]}
+            message = {**message, "headers": given + [h for h in headers if h[0] not in names]}
         await send(message)
     return sending
 

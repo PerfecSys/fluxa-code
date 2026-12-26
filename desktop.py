@@ -339,7 +339,7 @@ def main() -> None:
         port = int(arg or os.environ.get("CE_PORT", "8123"))
         if guard.TOKEN:  # CE_TOKEN's: it gets in as often as needed (a ticket gets in once)
             print(f"Fluxa Code: http://127.0.0.1:{port}/?token={guard.TOKEN}", flush=True)
-        uvicorn.run(app, host="127.0.0.1", port=port, log_level="info")
+        uvicorn.run(app, host="127.0.0.1", port=port, log_level="info", server_header=False)
         return
 
     guard.TOKEN = secrets.token_urlsafe(32)
@@ -347,7 +347,7 @@ def main() -> None:
     url = f"http://127.0.0.1:{port}"
     server = threading.Thread(
         target=uvicorn.run,
-        kwargs={"app": app, "host": "127.0.0.1", "port": port, "log_level": "warning"},
+        kwargs={"app": app, "host": "127.0.0.1", "port": port, "log_level": "warning", "server_header": False},
         daemon=True,
     )
     server.start()
