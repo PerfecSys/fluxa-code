@@ -13,7 +13,7 @@ dependencies = [
     "pyflakes>=3.2",
     "pyyaml>=6.0",
     "spylls>=0.1.7",
-    "sqlparse>=0.5.5",
+    "sqlparse>=0.6.1",
     "websockets>=13",
     "oracledb>=26.0.1",
     "pg8000>=1.31.5",
@@ -21,7 +21,7 @@ dependencies = [
     "pymysql>=1.2.3",
     "python-tds>=1.17.1",
     "pyopenssl>=26.4.0",
-    "certifi>=2026.6.17",
+    "certifi>=2026.10.23",
     "openpyxl>=3.1.5",
     "ruff>=0.14",
     # the company's own rules on what goes to an assistant: expressions run with a time limit (prompt_guard.py)

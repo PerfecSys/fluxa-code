@@ -25,9 +25,9 @@ Linux package carry them.
 |---|---|---|
 | annotated-doc | 0.0.4 | MIT |
 | annotated-types | 0.7.0 | MIT License |
-| anyio | 4.14.1 | MIT |
+| anyio | 4.16.0 | MIT |
 | asn1crypto | 1.5.1 | MIT License |
-| certifi | 2026.6.17 | Mozilla Public License 2.0 (MPL 2.0) |
+| certifi | 2026.11.20 | Mozilla Public License 2.0 (MPL 2.0) |
 | cffi | 2.1.1 | MIT-0 |
 | click | 8.4.2 | BSD-3-Clause |
 | cryptography | 50.0.2 | Apache-2.0 OR BSD-3-Clause |
@@ -56,7 +56,7 @@ Linux package carry them.
 | scramp | 1.4.17 | MIT No Attribution License (MIT-0) |
 | six | 1.17.0 | MIT License |
 | spylls | 0.1.7 | MIT License |
-| sqlparse | 0.5.5 | BSD License |
+| sqlparse | 0.6.1 | BSD License |
 | starlette | 1.3.1 | BSD-3-Clause |
 | typing_extensions | 4.16.0 | PSF-2.0 |
 | typing-inspection | 0.4.2 | MIT |
