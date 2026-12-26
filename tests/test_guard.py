@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 from fastapi import FastAPI, WebSocket
+from fastapi.responses import HTMLResponse
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
@@ -25,6 +26,14 @@ def _server() -> FastAPI:
     @app.get("/api/ping")
     def ping():
         return {"ok": True}
+
+    @app.get("/api/file", response_class=HTMLResponse)
+    def file(own: bool = False):
+        return HTMLResponse("<p>hi</p>", headers={"Content-Security-Policy": "default-src 'none'"} if own else {})
+
+    @app.get("/page", response_class=HTMLResponse)
+    def page():
+        return "<p>the editor</p>"
 
     @app.post("/api/mcp")
     def mcp():
@@ -100,6 +109,17 @@ def test_a_request_from_another_site_is_refused(client, site):
 @pytest.mark.parametrize("site", ["same-origin", "none"])
 def test_the_window_and_a_typed_address_get_in(client, site):
     assert client.get("/api/ping", headers={"Sec-Fetch-Site": site}).status_code == 200
+
+
+# --- what is answered ---------------------------------------------------------------------
+
+def test_an_answer_of_the_api_is_data_and_never_a_page_of_the_editor(client):
+    for path in ("/api/file", "/api/ping", "/api/none"):
+        headers = client.get(path).headers
+        assert (headers["content-security-policy"], headers["x-content-type-options"]) == ("sandbox", "nosniff")
+    own = client.get("/api/file", params={"own": True}).headers  # one that says its own
+    assert own.get_list("content-security-policy") == ["default-src 'none'"] and own["x-content-type-options"] == "nosniff"
+    assert "content-security-policy" not in client.get("/page").headers  # the editor's own page
 
 
 # --- the run's secret --------------------------------------------------------------------

@@ -17,6 +17,10 @@ request and websocket must:
   the window carries it; a tool sends it as `Authorization: Bearer …`. Another program or user
   of this machine doesn't know it.
 
+And nothing under /api is ever a page of the editor's: its answers are data, and among them the
+project's own files as they are (GET /api/fs/raw, an extension's images). Opened as a page, one
+is shown with no script and no origin (DATA_ONLY) — an answer with a Content-Security-Policy of its own keeps it.
+
 The dev server (desktop.py --server-only) has a secret only when CE_TOKEN gives one; the
 other two checks always hold. POST /api/mcp and /api/mcp/prompt check a token of their own (the
 assistants' and their hooks', routers/mcp.py).
@@ -42,6 +46,7 @@ LOCAL_HOSTS = {"127.0.0.1", "localhost", "[::1]"}
 OWN_TOKEN = {"/api/mcp", "/api/mcp/prompt"}  # routes that check a token of their own
 # Popped: the terminal, git and Claude Code are this process's children, and none needs it.
 TOKEN: str | None = os.environ.pop("CE_TOKEN", None) or None
+DATA_ONLY = ((b"content-security-policy", b"sandbox"), (b"x-content-type-options", b"nosniff"))
 _tickets: set[str] = set()  # signed()'s, each good for one first page
 
 
@@ -90,6 +95,8 @@ class Guard:
     async def __call__(self, scope, receive, send):
         if scope["type"] not in ("http", "websocket"):
             return await self.app(scope, receive, send)
+        if scope["type"] == "http" and scope["path"].startswith("/api/"):
+            send = _data_only(send)
         headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope.get("headers") or []}
         host = headers.get("host", "")
         origin = headers.get("origin")
@@ -122,6 +129,17 @@ class Guard:
                 return await _deny(scope, receive, send)
 
         return await self.app(scope, receive, send)
+
+
+def _data_only(send):
+    """The answer with DATA_ONLY's headers, each where it has none of its own."""
+    async def sending(message):
+        if message["type"] == "http.response.start":
+            given = list(message.get("headers") or [])
+            names = {name.lower() for name, _ in given}
+            message = {**message, "headers": given + [h for h in DATA_ONLY if h[0] not in names]}
+        await send(message)
+    return sending
 
 
 def _a_link_followed(scope, headers: dict[str, str]) -> bool:
