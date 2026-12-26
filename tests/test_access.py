@@ -75,7 +75,7 @@ def served(tmp_path, monkeypatch):
     machine(owner=ANA)
     app = _editor()
     return SimpleNamespace(tmp=tmp_path, machine=machine, vault=serve(monkeypatch, Vault({})),
-                           browser=lambda: TestClient(app, base_url=ADDRESS))
+                           browser=lambda at="198.51.100.1": TestClient(app, base_url=ADDRESS, client=(at, 50000)))
 
 
 def sign_in(browser: TestClient, vault_: Vault) -> str:
@@ -203,11 +203,14 @@ def test_signing_in_again_replaces_the_editors_key_and_keeps_the_sessions(served
 
 
 def test_sign_ins_under_way_are_bounded(served, monkeypatch):
-    monkeypatch.setattr(access, "PENDING_MOST", 2)
+    monkeypatch.setattr(access, "PENDING_EACH", 2)
     assert [served.browser().post("/api/access/start").status_code for _ in range(3)] == [200, 200, 429]
     again = served.browser()
     again.post("/api/access/start")  # (refused above: the two others still wait)
     assert again.post("/api/access/poll").json() == {"status": "none"}
+    assert served.browser("198.51.100.2").post("/api/access/start").status_code == 200  # another address doesn't wait
+    monkeypatch.setattr(access, "PENDING_MOST", 3)
+    assert served.browser("198.51.100.3").post("/api/access/start").status_code == 429  # nor is there room for all
 
 
 # --- what ends a session -------------------------------------------------------------------------
@@ -336,6 +339,20 @@ def test_guessing_the_password_is_bounded(served, monkeypatch):
     assert browser.post("/api/access/login", json={"user": "ana", "password": "senha-da-ana"}).status_code == 429
 
 
+@pytest.mark.parametrize("stranger, neighbour, owner", [
+    ("203.0.113.9", "203.0.113.9", "198.51.100.1"),
+    ("2001:db8:1:2::9", "2001:db8:1:2:ffff::1", "2001:db8:1:3::1"),  # one machine has a whole /64
+    ("::ffff:203.0.113.9", "203.0.113.9", "::ffff:198.51.100.1"),    # IPv4, as a socket for both says it
+])
+def test_whoever_guesses_locks_nobody_else_out(served, monkeypatch, stranger, neighbour, owner):
+    _no_vault(served, monkeypatch)
+    for _ in range(10):
+        served.browser(stranger).post("/api/access/login", json={"user": "ana", "password": "chute"})
+    right = {"user": "ana", "password": "senha-da-ana"}
+    assert served.browser(neighbour).post("/api/access/login", json=right).status_code == 429
+    assert served.browser(owner).post("/api/access/login", json=right).json() == {"status": "approved"}
+
+
 def test_a_served_editor_of_a_vault_takes_no_password(served):
     browser = served.browser()
     assert browser.get("/api/access").json()["method"] == "vault"
@@ -436,6 +453,7 @@ def test_a_server_the_vault_doesnt_know_says_so_and_guessing_is_bounded(tickets)
     tickets.vault.services["ssk-1"] = "assistants"
     assert [_enter(browser, "x") for _ in range(10)] == ["refused"] * 10
     assert browser.post("/api/access/ticket", json={"ticket": "x"}).status_code == 429
+    assert _enter(tickets.browser("198.51.100.2"), tickets.ticket()) == "approved"  # the person's own editor, elsewhere
 
 
 def test_without_a_key_of_its_own_a_server_takes_no_ticket(served, monkeypatch):

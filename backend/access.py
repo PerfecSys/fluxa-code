@@ -42,6 +42,12 @@ a code, and signs in with them — the one account there is.
 
     POST /api/access/login    {"user", "password"} → approved | refused
 
+Guessing is bounded by where it comes from: past ten wrong passwords (or tickets) in a minute, or
+twenty sign-ins under way, that address waits — and nobody else does, the owner least of all. Behind
+a reverse proxy the address is the visitor's only when the server is told which proxy to believe:
+FORWARDED_ALLOW_IPS, uvicorn's own (the proxy's address, or its network). Without it everyone comes
+from the proxy's, and waits together.
+
 The same page signs a person's own editor in to the server its assistants run on, when the
 machine's file names one ("assistants", remote.py): GET /api/access then says {"served": false,
 "remote": <the server>, "method", "vault", "signedIn", "pending", "language"}, and the sign-in is that
@@ -57,6 +63,7 @@ Windows in English, beside the server's messages in the language chosen.
 import base64
 import hashlib
 import hmac
+import ipaddress
 import secrets
 import threading
 import time
@@ -72,7 +79,9 @@ from i18n import http_error
 
 router = APIRouter(prefix="/access", tags=["access"])
 SESSION, SIGNIN = "fluxa-session", "fluxa-signin"
-PENDING_MOST = 20  # sign-ins under way at once: anyone can start one
+PENDING_EACH = 20   # sign-ins under way at once from one address: anyone can start one
+PENDING_MOST = 200  # and from everywhere
+FAILS_EACH = 10     # wrong passwords (or tickets) a minute from one address
 WATCH_SECONDS = 60
 
 _lock = threading.Lock()
@@ -218,20 +227,33 @@ class LoginBody(BaseModel):
     password: str
 
 
-_fails: list[float] = []  # the last wrong passwords (or tickets): past a few a minute, everyone waits
+_fails: list[tuple[float, str]] = []  # the last minute's wrong passwords (or tickets): (when, from where)
 
 
-def _guessing() -> None:
+def _from(request: Request) -> str:
+    """Where a request comes from — an IPv6 address by its network (/64): a single machine has all of
+    it to choose from."""
+    host = request.client.host if request.client else ""
+    try:
+        address = ipaddress.ip_address(host.partition("%")[0])
+    except ValueError:
+        return host
+    if address.version == 4:
+        return str(address)
+    return str(address.ipv4_mapped or ipaddress.ip_network((address, 64), strict=False))
+
+
+def _guessing(where: str) -> None:
     now = time.monotonic()
     with _lock:
-        _fails[:] = [at for at in _fails if now - at < 60]
-        if len(_fails) >= 10:
+        _fails[:] = [(at, who) for at, who in _fails if now - at < 60]
+        if sum(who == where for _, who in _fails) >= FAILS_EACH:
             raise http_error(429, "access.tooMany")
 
 
-def _failed() -> None:
+def _failed(where: str) -> None:
     with _lock:
-        _fails.append(time.monotonic())
+        _fails.append((time.monotonic(), where))
 
 
 def _open_session(response: Response, company: dict[str, Any], email: str, name: str) -> None:
@@ -246,7 +268,7 @@ def _open_session(response: Response, company: dict[str, Any], email: str, name:
 
 
 @router.post("/login")
-def login(body: LoginBody, response: Response):
+def login(body: LoginBody, request: Request, response: Response):
     """A sign-in by the owner's password of the machine's file — an editor with no vault. On a
     person's own machine whose assistants run on the company's server (remote.py), the sign-in is
     that server's: what was typed goes there, and its session stays with this editor."""
@@ -255,9 +277,10 @@ def login(body: LoginBody, response: Response):
     company = _served_or_404()
     if not company.get("password") or not company["owner"]:
         raise http_error(404, "access.notServed")
-    _guessing()
+    where = _from(request)
+    _guessing(where)
     if body.user.strip().lower() != company["owner"] or not password_matches(body.password, company["password"]):
-        _failed()
+        _failed(where)
         time.sleep(1)  # each guess costs a second as well
         return {"status": "refused"}
     _open_session(response, company, company["owner"], company["owner"])
@@ -274,17 +297,18 @@ def start(request: Request, response: Response):
     if _served_or_404().get("password"):
         raise http_error(404, "access.notServed")  # signed in by the password: no vault to ask
     company = vault.managed()
+    where = _from(request)
     now = time.monotonic()
     with _lock:
         for old in [k for k, s in _signins.items() if s["until"] < now]:
             del _signins[old]
         _signins.pop(request.cookies.get(SIGNIN) or "", None)  # starting again: the old one goes
-        if len(_signins) >= PENDING_MOST:
+        if len(_signins) >= PENDING_MOST or sum(s["from"] == where for s in _signins.values()) >= PENDING_EACH:
             raise http_error(429, "access.tooMany")
     signin = vault.ask_pairing(company["url"])
     sid = secrets.token_urlsafe(32)
     with _lock:
-        _signins[sid] = signin
+        _signins[sid] = {**signin, "from": where}
     _set(response, SIGNIN, sid, max(30, int(signin["until"] - now)))
     return _shown(signin)
 
@@ -335,16 +359,17 @@ class TicketBody(BaseModel):
 
 
 @router.post("/ticket")
-def ticket(body: TicketBody, response: Response):
+def ticket(body: TicketBody, request: Request, response: Response):
     """The owner's own editor, with a ticket the vault gave it for this server (remote.py)."""
     company = _served_or_404()
     if not _takes_tickets(company):
         raise http_error(404, "access.notServed")
-    _guessing()
+    where = _from(request)
+    _guessing(where)
     url = vault.managed()["url"]
     answer = vault.redeem_ticket(url, company["key"], body.ticket, company["address"])
     if answer is None or not _let_in(response, company, url, answer):
-        _failed()
+        _failed(where)
         return {"status": "refused"}
     return {"status": "approved"}
 
