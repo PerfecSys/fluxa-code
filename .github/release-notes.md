@@ -1,10 +1,16 @@
 **Português** · [English](#english)
 
-## Fluxa Code 1.1.1
+## Fluxa Code 1.1.2
 
-**No Windows, o instalador e o programa agora são assinados pela PerfecSys LLC.** O Windows mostra esse nome em vez de "editor desconhecido" e percebe se alguém mexeu no arquivo.
+**Atualize: esta versão corrige uma falha de segurança.** Um documento preparado por alguém mal-intencionado podia usar um link para agir no editor. Agora um arquivo do projeto nunca é tratado como parte do editor.
 
-O editor é o mesmo da 1.1.0: nada muda no uso, nem no Linux. Se você vem da 1.0.0, veja também [as novidades da 1.1.0](https://github.com/PerfecSys/fluxa-code/releases/tag/v1.1.0).
+Se você usa a extensão **Leitura**, instale também a [Leitura 1.0.1](https://github.com/PerfecSys/fluxa-code-plugins/releases/tag/leitura-v1.0.1).
+
+**Corrigido**
+
+- **Ligado ao cofre da empresa, no Windows:** o editor podia mostrar um erro ou perder a ligação com o cofre quando duas partes dele usavam o mesmo arquivo ao mesmo tempo.
+- **Terminal:** o atalho trocado para Ctrl + uma letra agora também fecha o terminal, e não só abre.
+- **Git:** *Marcar resolvido* confere o arquivo no disco antes, para não aceitar um conflito que ainda está lá.
 
 **Para atualizar,** instale por cima da versão que você tem: as configurações e as extensões continuam.
 
@@ -41,11 +47,17 @@ Por conta própria, o editor só sai para a internet para perguntar por uma vers
 
 ## English
 
-### Fluxa Code 1.1.1
+### Fluxa Code 1.1.2
 
-**On Windows, the installer and the program are now signed by PerfecSys LLC.** Windows shows that name instead of "Unknown publisher", and notices if someone changed the file.
+**Please update: this version fixes a security flaw.** A document prepared by someone with bad intentions could use a link to act on the editor. A project's file is now never treated as part of the editor.
 
-The editor is the same as 1.1.0: nothing changes in how you use it, nor on Linux. Coming from 1.0.0? See also [what 1.1.0 brought](https://github.com/PerfecSys/fluxa-code/releases/tag/v1.1.0).
+If you use the **Reading** extension (Leitura), also install [Reading 1.0.1](https://github.com/PerfecSys/fluxa-code-plugins/releases/tag/leitura-v1.0.1).
+
+**Fixed**
+
+- **Connected to a company's vault, on Windows:** the editor could show an error or lose its connection to the vault when two parts of it used the same file at once.
+- **Terminal:** a shortcut changed to Ctrl + a letter now closes the terminal too, instead of only opening it.
+- **Git:** *Mark resolved* checks the file on disk first, so a conflict still there isn't accepted.
 
 **To update,** install over the version you have: your settings and extensions stay.
 
