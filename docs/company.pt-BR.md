@@ -137,7 +137,9 @@ máquina diz onde ele é servido:
   o arquivo tem `"serviceKey"` em `"server"`, a chave criada no cofre para este servidor. O `"url"` é então o
   endereço inteiro desta pessoa, como está no cofre, com o caminho. Só este processo pode ler esse arquivo.
 - **O endereço público** é o do proxy reverso com HTTPS, que precisa repassar o `Host` e os WebSockets;
-  o editor escuta em HTTP atrás dele (`uvicorn main:app --host 0.0.0.0`, de `backend/`).
+  o editor escuta em HTTP atrás dele (`uvicorn main:app --host 0.0.0.0`, de `backend/`). Ponha em
+  `FORWARDED_ALLOW_IPS` o endereço do proxy, como o editor o vê, e faça o proxy mandar o
+  `X-Forwarded-For`: as senhas erradas passam a ser contadas por visitante, e ninguém deixa o dono de fora.
 - **Os comandos dos assistentes** saem, por padrão, do mesmo usuário do editor, e alcançariam o que
   ele guarda — a chave do cofre inclusive. Num servidor, quem inicia os assistentes é outro usuário:
   `CE_ASSISTANT_RUN` é o comando que os lança (as extensões Claude Code e Codex o põem na frente do

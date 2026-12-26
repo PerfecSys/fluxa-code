@@ -140,7 +140,9 @@ says where it is served:
   file has `"serviceKey"` in `"server"`, the key made for this server at the vault; `"url"` is then this
   person's whole address, as the vault has it, path and all. Only this process may read that file.
 - **The public address** is the reverse proxy's, with HTTPS; it must pass the `Host` and the WebSockets
-  on. The editor listens in HTTP behind it (`uvicorn main:app --host 0.0.0.0`, from `backend/`).
+  on. The editor listens in HTTP behind it (`uvicorn main:app --host 0.0.0.0`, from `backend/`). Set
+  `FORWARDED_ALLOW_IPS` to the proxy's address, as the editor sees it, and have the proxy send
+  `X-Forwarded-For`: wrong passwords are then counted by visitor, and nobody locks the owner out.
 - **The assistants' commands** come, by default, from the same user as the editor, and would reach
   what it keeps — the vault's key included. On a server it is another user that starts the assistants:
   `CE_ASSISTANT_RUN` is the command that launches them (the Claude Code and Codex extensions put it
