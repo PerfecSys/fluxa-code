@@ -217,6 +217,17 @@ def test_install_from_a_zip_goes_to_the_users_folder(dirs):
     assert client.post("/api/plugins/install", content=zip_of({"plugin.json": '{"id": "Não Vale"}'})).status_code == 400
 
 
+@pytest.mark.parametrize("name", [
+    "../../fora.txt", "/fora.txt", "C:fora.txt", "D:/fora.txt", "index.js:oculto", "..\\..\\fora.txt"])
+@pytest.mark.parametrize("folder", ["", "mau/"])
+def test_a_zip_with_a_path_out_of_its_folder_is_refused_on_every_system(dirs, folder, name):
+    _, user = dirs
+    refused = app_with_plugins().post("/api/plugins/install", content=zip_of({
+        folder + "plugin.json": json.dumps({"id": "mau"}), folder + name: "x"}))
+    assert refused.status_code == 400 and "Caminho inválido" in refused.json()["detail"]
+    assert not (user / "mau").exists()
+
+
 def test_a_zip_for_another_editor_version_is_refused_with_why(dirs, monkeypatch):
     _, user = dirs
     monkeypatch.setattr(plugins.version, "current", lambda: "1.0.0")

@@ -60,7 +60,7 @@ import sys
 import types
 import zipfile
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
@@ -455,8 +455,8 @@ def install_zip(data: bytes) -> dict[str, Any]:
     for name in names:
         if not name.startswith(prefix):
             continue
-        rel = Path(name[len(prefix):])
-        if rel.is_absolute() or ".." in rel.parts:
+        rel = PurePosixPath(name[len(prefix):])
+        if rel.is_absolute() or ".." in rel.parts or "\\" in name or ":" in name:  # the last two: Windows' paths
             raise http_error(400, "plugins.badZipPath", name=name)
         out = staging / rel
         out.parent.mkdir(parents=True, exist_ok=True)
