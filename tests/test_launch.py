@@ -162,18 +162,19 @@ def test_the_launchers_say_which_exe_they_start(store, monkeypatch):
     assert windows_shell._command_exe() == exe
 
 
-def test_without_a_browser_the_editor_says_so_and_ends(tmp_path):
+@pytest.mark.parametrize("system, said", [("pt_BR.UTF-8", "Não achei um navegador"), ("en_US.UTF-8", "No browser was found")])
+def test_without_a_browser_the_editor_says_so_and_ends(tmp_path, system, said):
     """A Linux without Chrome and without a default browser: the server used to wait for a
     window that never opened, saying nothing."""
     env = {k: v for k, v in os.environ.items() if k != "CONFIG_PATH"}
-    env |= {"APPDATA": str(tmp_path), "XDG_CONFIG_HOME": str(tmp_path)}
+    env |= {"APPDATA": str(tmp_path), "XDG_CONFIG_HOME": str(tmp_path), "LC_ALL": system, "PYTHONIOENCODING": "utf-8"}
     code = ("import sys, webbrowser; sys.modules['webview'] = None; "
             "import desktop; desktop._find_browser = lambda: None; "
             "webbrowser.open = lambda url: False; desktop._open_window('http://127.0.0.1:1/')")
     root = Path(__file__).resolve().parent.parent
     done = subprocess.run([sys.executable, "-c", code], cwd=root, env=env, capture_output=True,
-                          text=True, timeout=60)
-    assert done.returncode == 1 and "navegador" in done.stderr
+                          encoding="utf-8", timeout=60)
+    assert done.returncode == 1 and said in done.stderr
 
 
 def test_closing_the_window_ends_what_the_plugins_started(tmp_path):
