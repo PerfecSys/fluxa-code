@@ -147,6 +147,12 @@ def _start_workspace() -> str | None:
     return file
 
 
+def _said(key: str) -> str:
+    """A message for the terminal: there is no page yet to say the language, so with "auto" it is the system's."""
+    i18n.ACCEPT.set(os.environ.get("LC_ALL") or os.environ.get("LANG") or "")
+    return i18n.t(key)
+
+
 def _integrate() -> bool:
     """`--integrate <list>`, from the installer: set the Windows integrations and quit."""
     if "--integrate" not in sys.argv:
@@ -306,7 +312,7 @@ def _open_window(url: str) -> None:
     # No browser at all: say so and end, rather than serve a window that never opens.
     import webbrowser
     if not webbrowser.open(url):
-        sys.exit("Não achei um navegador para abrir o editor: instale o Chrome, o Chromium ou o Firefox.")
+        sys.exit(_said("desktop.noBrowser"))
     presence.wait_until_closed()
 
 
@@ -352,7 +358,7 @@ def main() -> None:
     )
     server.start()
     if not _wait_until_up(f"{url}/api/config"):
-        sys.exit("O servidor embutido não respondeu a tempo.")
+        sys.exit(_said("desktop.noAnswer"))
     _open_window(guard.signed(f"{url}/?open={urllib.parse.quote(open_file)}" if open_file else f"{url}/"))
     # os._exit skips the server's lifespan: the processes the plugins started end here
     _quietly(plugins.shutdown)
