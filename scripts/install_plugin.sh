@@ -10,14 +10,14 @@
 #   ./scripts/install_plugin.sh ../outro-repo/plugins/meu --linux
 set -euo pipefail
 
-arg="${1:?uso: install_plugin.sh <id ou pasta> [--linux]}"
+arg="${1:?usage: install_plugin.sh <id or folder> [--linux]}"
 if [ -f "$arg/plugin.json" ]; then
   src="$(cd "$arg" && pwd)"
 else
   free="${FLUXA_CODE_PLUGINS:-$(cd "$(dirname "$0")/../.." && pwd)/fluxa-code-plugins}"
   src="$free/plugins/$arg"
 fi
-[ -f "$src/plugin.json" ] || { echo "$src/plugin.json não existe."; exit 1; }
+[ -f "$src/plugin.json" ] || { echo "$src/plugin.json doesn't exist."; exit 1; }
 id="$(basename "$src")"
 
 if [ "${2:-}" != "--linux" ] && command -v cmd.exe >/dev/null; then
@@ -30,4 +30,4 @@ fi
 mkdir -p "$(dirname "$dest")"
 # the Bíblia's database goes packed (.xz), as in its .zip: the editor unpacks it once
 rsync -a --delete --exclude '__pycache__' --exclude 'test_*.py' --exclude 'biblia.sqlite' "$src/" "$dest/"
-echo "✓ $id instalado em $dest — feche e abra o editor para carregar."
+echo "✓ $id installed in $dest — close and open the editor to load it."

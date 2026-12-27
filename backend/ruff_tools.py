@@ -27,6 +27,7 @@ import sys
 from functools import lru_cache
 from pathlib import Path
 
+from i18n import t
 from wsl_utils import NO_WINDOW
 
 _EXE = "ruff.exe" if os.name == "nt" else "ruff"
@@ -120,21 +121,21 @@ def _clean_format_error(stderr: str) -> str:
     for noise in ("error: ", "Failed to parse ", "editor.py:"):
         if line.startswith(noise):
             line = line[len(noise):]
-    return line or "ruff não conseguiu formatar o código"
+    return line or t("ruff.failed")
 
 
 def format_code(code: str, *, line_length: int | None = None) -> str:
     """The whole document reformatted by `ruff format`. Raises RuffError when ruff
     is unavailable or the code doesn't parse (message: 'line:col: reason')."""
     if not ruff_bin():
-        raise RuffError("ruff não está disponível")
+        raise RuffError(t("ruff.missing"))
     # No --quiet here: it would also silence the parse error we want to show.
     args = ["format", "--no-cache", "--stdin-filename", "editor.py"]
     if line_length:
         args += ["--line-length", str(int(line_length))]
     proc = _run([*args, "-"], code)
     if proc is None:
-        raise RuffError("ruff não respondeu")
+        raise RuffError(t("ruff.noAnswer"))
     if proc.returncode != 0:
         raise RuffError(_clean_format_error(proc.stderr))
     return proc.stdout

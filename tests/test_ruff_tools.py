@@ -4,10 +4,11 @@ formatter honours the line length and reports where the code stopped parsing."""
 
 import pytest
 
+import i18n
 import ruff_tools
 from ruff_tools import RuffError, format_code, lint
 
-pytestmark = pytest.mark.skipif(ruff_tools.ruff_bin() is None, reason="ruff não instalado")
+pytestmark = pytest.mark.skipif(ruff_tools.ruff_bin() is None, reason="ruff is not installed")
 
 
 def test_an_unused_import_is_a_warning_with_the_rule_code():
@@ -51,8 +52,10 @@ def test_format_honours_the_line_length():
     assert all(len(line) <= 60 for line in wrapped.splitlines())
 
 
-def test_without_the_binary_lint_defers_and_format_refuses(monkeypatch):
+@pytest.mark.parametrize("language, said", [("pt-BR", "não está disponível"), ("en", "isn't available")])
+def test_without_the_binary_lint_defers_and_format_refuses(monkeypatch, language, said):
+    monkeypatch.setattr(i18n, "language", lambda: language)
     monkeypatch.setattr(ruff_tools, "ruff_bin", lambda: None)
     assert lint("import os\n") is None
-    with pytest.raises(RuffError, match="não está disponível"):
+    with pytest.raises(RuffError, match=said):
         format_code("x=1")

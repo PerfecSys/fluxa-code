@@ -18,4 +18,4 @@ cp desktop.py pyproject.toml uv.lock README.md install.sh "$dest/"
 
 tar -czf dist/fluxa-code-linux.tar.gz -C "$stage" fluxa-code
 cp install.sh dist/install.sh
-echo "✓ dist/fluxa-code-linux.tar.gz ($(du -h dist/fluxa-code-linux.tar.gz | cut -f1)) e dist/install.sh"
+echo "✓ dist/fluxa-code-linux.tar.gz ($(du -h dist/fluxa-code-linux.tar.gz | cut -f1)) and dist/install.sh"

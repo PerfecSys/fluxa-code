@@ -35,16 +35,16 @@ def test_each_detector_finds_what_it_names(text, rules):
 @pytest.mark.parametrize("text", [
     "o pedido 52998224724 (dígito errado não é CPF)",
     "000.000.000-00 e 111.111.111-11",
-    "11.222.333/0001-80",                      # CNPJ com o dígito errado
-    "ABCDEFGHIJKL12",                          # 14 letras e dígitos, sem a pontuação do CNPJ
-    "order 078051120, ticket 123456789",       # nove dígitos sem os traços: não é o jeito de escrever um SSN
-    "000-05-1120, 666-05-1120 e 900-05-1120",  # áreas que não são emitidas
-    "078-00-1120 e 078-05-0000",               # grupo e série zerados
-    "part no. 1078-05-1120 and 078-05-11205",  # mais dígitos colados: outro número
-    "número de série 4111111111111112",        # falha no Luhn
-    "o timestamp 1733000000000",               # 13 dígitos que nenhuma bandeira começa
-    "git clone git@github.com:org/repo.git",   # um remoto do Git, não um e-mail
-    "DATABASE_URL=postgres://app:${SENHA}@db/erp",  # o lugar da senha, não ela
+    "11.222.333/0001-80",                      # a CNPJ with the wrong digit
+    "ABCDEFGHIJKL12",                          # 14 letters and digits, without a CNPJ's punctuation
+    "order 078051120, ticket 123456789",       # nine digits without the dashes: not how an SSN is written
+    "000-05-1120, 666-05-1120 e 900-05-1120",  # areas never issued
+    "078-00-1120 e 078-05-0000",               # group and serial all zeros
+    "part no. 1078-05-1120 and 078-05-11205",  # more digits attached: another number
+    "número de série 4111111111111112",        # fails Luhn
+    "o timestamp 1733000000000",               # 13 digits no card brand starts with
+    "git clone git@github.com:org/repo.git",   # a Git remote, not an e-mail
+    "DATABASE_URL=postgres://app:${SENHA}@db/erp",  # the password's place, not the password
     "def main() -> int:\n    return 0\n",
     "",
 ])
