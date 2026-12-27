@@ -279,7 +279,8 @@ def login(body: LoginBody, request: Request, response: Response):
         raise http_error(404, "access.notServed")
     where = _from(request)
     _guessing(where)
-    if body.user.strip().lower() != company["owner"] or not password_matches(body.password, company["password"]):
+    right = password_matches(body.password, company["password"])  # whatever the name: a refusal takes the same time
+    if body.user.strip().lower() != company["owner"] or not right:
         _failed(where)
         time.sleep(1)  # each guess costs a second as well
         return {"status": "refused"}

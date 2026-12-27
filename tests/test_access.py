@@ -353,6 +353,16 @@ def test_whoever_guesses_locks_nobody_else_out(served, monkeypatch, stranger, ne
     assert served.browser(owner).post("/api/access/login", json=right).json() == {"status": "approved"}
 
 
+@pytest.mark.parametrize("user", ["ana", "bia", ""])
+def test_a_refusal_costs_the_same_whatever_the_name(served, monkeypatch, user):
+    _no_vault(served, monkeypatch)
+    checked = []
+    monkeypatch.setattr(access, "password_matches", lambda password, kept: bool(checked.append(kept)))
+    answer = served.browser().post("/api/access/login", json={"user": user, "password": "chute"})
+    assert answer.json() == {"status": "refused"}
+    assert checked == [access.served()["password"]]
+
+
 def test_a_served_editor_of_a_vault_takes_no_password(served):
     browser = served.browser()
     assert browser.get("/api/access").json()["method"] == "vault"
