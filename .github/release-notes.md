@@ -1,20 +1,19 @@
 **Português** · [English](#english)
 
-## Fluxa Code 1.1.3
+## Fluxa Code 1.1.4
 
-**Reforços de segurança.** Se você ainda não tem a 1.1.2, atualize: ela corrigiu uma falha de segurança ([o que mudou nela](https://github.com/PerfecSys/fluxa-code/releases/tag/v1.1.2)).
+**Reforços de segurança.** Se a sua versão é anterior à 1.1.2, atualize: ela corrigiu uma falha de segurança ([o que mudou nela](https://github.com/PerfecSys/fluxa-code/releases/tag/v1.1.2)).
 
 **Mudou**
 
-- **Páginas do editor:** só rodam os scripts do próprio editor e das extensões instaladas, e não abrem dentro de outro site.
-- **Bibliotecas:** três foram atualizadas para versões sem falhas conhecidas.
+- **Instalar uma extensão de um `.zip`:** o editor recusa o pacote que tenta gravar fora da pasta da extensão, no Windows e no Linux.
+- **Mensagens:** as do formatador de Python e as da abertura do editor, que só saíam em português, agora também saem em inglês.
 
 **Para empresas que servem o editor pela rede**
 
-- **Entrada com senha:** quem erra a senha várias vezes espera sozinho, sem deixar os outros de fora. Atrás de um proxy, configure antes o `FORWARDED_ALLOW_IPS` ([como fazer](https://github.com/PerfecSys/fluxa-code/blob/main/docs/company.pt-BR.md)).
-- **Lista de rotas:** `/docs`, `/redoc` e `/openapi.json` não existem mais.
+- **Entrada com senha:** o tempo da resposta não diz mais se o nome digitado existe.
 
-**Para quem escreve extensões:** a tela da extensão não pode usar `eval`, script escrito no HTML nem script de outro site ([as regras](https://github.com/PerfecSys/fluxa-code/blob/main/docs/development.pt-BR.md)).
+**Para quem escreve extensões:** um `.zip` com `:` ou `\` no nome de um arquivo é recusado. Use `/` entre as pastas.
 
 **Para atualizar,** instale por cima da versão que você tem: as configurações e as extensões continuam.
 
@@ -51,21 +50,20 @@ Por conta própria, o editor só sai para a internet para perguntar por uma vers
 
 ## English
 
-### Fluxa Code 1.1.3
+### Fluxa Code 1.1.4
 
-**Security hardening.** If you don't have 1.1.2 yet, please update: it fixed a security flaw ([what changed in it](https://github.com/PerfecSys/fluxa-code/releases/tag/v1.1.2)).
+**Security hardening.** If your version is older than 1.1.2, please update: that one fixed a security flaw ([what changed in it](https://github.com/PerfecSys/fluxa-code/releases/tag/v1.1.2)).
 
 **Changed**
 
-- **The editor's pages** run only the scripts of the editor and of the installed extensions, and don't open inside another site.
-- **Libraries:** three were updated to versions with no known flaws.
+- **Installing an extension from a `.zip`:** the editor refuses a package that tries to write outside the extension's folder, on Windows and on Linux.
+- **Messages:** the Python formatter's and the ones shown when the editor starts, until now only in Portuguese, are in English too.
 
 **For companies that serve the editor over the network**
 
-- **Signing in with a password:** whoever gets it wrong several times waits alone, without locking the others out. Behind a proxy, set `FORWARDED_ALLOW_IPS` first ([how to](https://github.com/PerfecSys/fluxa-code/blob/main/docs/company.md)).
-- **List of routes:** `/docs`, `/redoc` and `/openapi.json` are gone.
+- **Signing in with a password:** the time an answer takes no longer tells whether the name typed exists.
 
-**For extension authors:** an extension's page can't use `eval`, a script written in the HTML or a script from another site ([the rules](https://github.com/PerfecSys/fluxa-code/blob/main/docs/development.md)).
+**For extension authors:** a `.zip` with `:` or `\` in a file's name is refused. Use `/` between folders.
 
 **To update,** install over the version you have: your settings and extensions stay.
 
